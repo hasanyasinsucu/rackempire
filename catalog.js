@@ -202,5 +202,23 @@ qnt:{std:0,l:[
 };
 /* Altyapı satın alımlarının cihaz karşılıkları */
 const INFRA={trafo:'x_trafo',solar:'x_solar',tm:'x_tm',yg:'x_yg',smr:'x_smr',gen:'x_gen',ups:'p2',pdu:'p3',crac:'c1',inrow:'c2',chill:'c3',liq:'c4',imm:'c5',sw1:'n1',sw2:'n2',sw3:'n3',sw4:'n4',fw1:'f1',fw2:'f2',lb:'f4',fsm:'z1',fsp:'z2',fgas:'z3'};
-g.CAT={cats:CATS,devs:DEVS,list:R.map(r=>DEVS[r[0]]),models:M,infra:INFRA};
+/* Yedek parçalar. f: rack yatırım değerinin kesri olarak parça bedeli, w: arıza ağırlığı, t: geçerli rack tipleri (boş: hepsi) */
+const PARTS=[
+ {id:'psu',n:'Güç kaynağı (PSU)',f:0.03,w:26,sp:'Çift yedekli, sıcak değiştirilebilir 800 ila 3000 W modül'},
+ {id:'fan',n:'Fan modülü',f:0.012,w:22,sp:'Sıcak değiştirilebilir hızlı fan kartuşu'},
+ {id:'disk',n:'Disk veya SSD',f:0.04,w:24,t:['host','vps','store','cdn'],sp:'NVMe veya SAS sürücü, taşıyıcı dahil'},
+ {id:'ram',n:'Bellek modülü (DIMM)',f:0.05,w:14,t:['host','vps','cdn','gpu','hpc','store'],sp:'ECC DDR5 RDIMM'},
+ {id:'nic',n:'Ağ kartı',f:0.03,w:10,t:['host','vps','cdn','store','gpu','hpc'],sp:'25G ila 400G arayüz kartı'},
+ {id:'opt',n:'Optik modül',f:0.02,w:8,t:['cdn','store','gpu','hpc'],sp:'SFP28, QSFP56 veya OSFP alıcı-verici'},
+ {id:'mb',n:'Anakart',f:0.12,w:5,t:['host','vps','cdn','store','gpu','hpc'],sp:'Soket, bellek kanalları ve yönetim denetleyicisi ile'},
+ {id:'cpu',n:'İşlemci',f:0.10,w:4,t:['host','vps','cdn','hpc'],sp:'Sunucu sınıfı işlemci ve soğutucu'},
+ {id:'ctl',n:'Depolama denetleyicisi',f:0.10,w:8,t:['store'],sp:'Yedekli RAID veya depolama denetleyici kartı'},
+ {id:'gpub',n:'GPU kartı',f:0.25,w:14,t:['gpu'],sp:'Hızlandırıcı modül, soğutucu blok ile'},
+ {id:'hb',n:'Hash kartı',f:0.20,w:30,t:['mine'],sp:'ASIC çip kartı, 3 kartlı sette biri'},
+ {id:'cryo',n:'Seyreltme soğutucu pompası',f:0.30,w:20,t:['qnt'],sp:'Helyum devresi pompası ve ısı değiştirici'},
+ {id:'qpu',n:'Kübit çipi',f:0.25,w:20,t:['qnt'],sp:'Süper iletken işlemci ve paketleme'},
+ {id:'bbu',n:'Batarya ve kontrolör',f:0.03,w:6,sp:'Yazma önbelleği ve yönetim bataryası'}
+];
+const PARTX={water:{id:'water',n:'Su hasarı (modül değişimi)',f:0.15,sp:'Sprinkler suyundan zarar gören modüller'},gen:{id:'gen',n:'Genel arıza',f:0.05,sp:'Teşhis ve çeşitli parçalar'}};
+g.CAT={cats:CATS,devs:DEVS,list:R.map(r=>DEVS[r[0]]),models:M,infra:INFRA,parts:PARTS,partx:PARTX};
 })(typeof window!=='undefined'?window:globalThis);

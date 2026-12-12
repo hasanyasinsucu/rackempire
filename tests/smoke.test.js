@@ -48,6 +48,11 @@ setTimeout(()=>{try{
   for(let i=0;i<3;i++)T.buyItem('sw1');T.calc();ok(T.C.sites[0].fab>c0.fab,'switch kapasiteyi artirir');
   const old=JSON.parse(T.ser());old.sites.forEach(s=>delete s.lf);const s3=T.parse(JSON.stringify(old));ok(s3.sites.every(s=>s.lf===undefined),'eski kayitta lf yok');
   console.log('katalog ok',c0.fab,c0.up);}
+ // onarim parcalari
+ {S=T.S;S.cash=1e9;const rk=S.racks.find(r=>r&&r.k==='store')||S.racks.find(r=>r);const ix=S.racks.indexOf(rk);
+  rk.br=true;rk.fx='ctl';T.calc();const c0=S.cash;T.act('rep',{i:String(ix)});
+  ok(!rk.br&&S.cash<c0,'onarim parca bedeli keser '+(c0-S.cash).toFixed(2));
+  rk.br=true;rk.fx=undefined;S.cash=0;T.act('rep',{i:String(ix)});ok(rk.br,'nakit yoksa onarim olmaz');S.cash=1e9;T.act('rep',{i:String(ix)});ok(!rk.br,'eski arizali rack genel parca ile onarilir');}
  // save roundtrip
  const raw=T.ser();const s2=T.parse(raw);ok(s2.sites.length===3&&s2.racks===s2.sites[s2.cs].racks,'kayıt gidiş-dönüş');console.log('roundtrip sites',s2.sites.length,'racks alias',s2.racks===s2.sites[s2.cs].racks,'hasRacksTop',raw.includes('"racks":[')&&JSON.parse(raw).racks===undefined);
  T.S.run=1e9;T.doIPO();ok(T.S.shares>0,'halka arz hisse vermedi');console.log('ipo ok',T.S.shares,T.S.sites.length);
