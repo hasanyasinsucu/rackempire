@@ -1047,7 +1047,7 @@ function renderLayers(){
 const fcv=$('#fc');
 function rrg(g,x,y,w,h,r){g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,r);else g.rect(x,y,w,h);}
 function drawFac(t){
-  if(!fcv)return;const wrap=fcv.parentElement;const W=Math.max(260,Math.floor(wrap.clientWidth-4)),H=Math.round(W*0.66);
+  if(!fcv)return;const wrap=fcv.parentElement;const full=document.getElementById('fac').classList.contains('full');let W=Math.max(260,Math.floor(wrap.clientWidth-4));if(full)W=Math.max(260,Math.min(W,Math.floor((innerHeight-130)/0.66)));const H=Math.round(W*0.66);
   const dpr=Math.min(2,window.devicePixelRatio||1);
   if(fcv.width!==Math.round(W*dpr)||fcv.height!==Math.round(H*dpr)){fcv.width=Math.round(W*dpr);fcv.height=Math.round(H*dpr);fcv.style.width=W+'px';fcv.style.height=H+'px';}
   const g=fcv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
@@ -1531,6 +1531,7 @@ function act(a,d,e){
     case 'tab':setTab(d.id);break;
     case 'invs':INVS=+d.i;renderInv();break;
     case 'repi':repair(+d.i,S.sites[+d.s]);renderInv();break;
+    case 'facfull':{const f=$('#fac');f.classList.toggle('full');const on=f.classList.contains('full');if(on)f.style.top='6px';else f.style.top=($('#hud').offsetHeight+8)+'px';break;}
     case 'desel':MV=-1;S.sel=-1;renderSel();break;
     case 'layer':LAYER=d.l;layoutDirty=true;renderLayers();break;
     case 'fac':S.sel=-1;renderSel();$('#noc').classList.remove('open');{const f=$('#fac');f.style.top=($('#hud').offsetHeight+8)+'px';f.classList.add('open');}break;

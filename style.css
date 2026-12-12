@@ -230,3 +230,8 @@ body.coachOn #main{padding-bottom:230px}
 #sel .selhd .muted{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #sel .selhd .btn{flex:none}
 #sel .selhd .btn{padding:0 8px;min-width:0}
+.drawer.wide.full{left:6px;right:6px;top:6px!important;bottom:6px;width:auto;max-height:none;height:auto;z-index:60;text-align:center}
+.drawer.wide.full .selhd{text-align:left}
+.drawer.wide.full canvas{display:inline-block;max-width:100%}
+@media (min-width:720px){.drawer.wide.full{width:auto}}
+.drawer.wide.full #fc{display:block;margin:0 auto}
