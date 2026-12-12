@@ -44,3 +44,14 @@ güvenlik duvarları, UPS ve PDU, soğutma sistemleri. Marka ve model adlarını
 - Cihaz ekleme ekranı hizmet türüne göre sekmelidir; arama, "sığanlar", "alabildiklerim" filtreleri ve "Doldur" düğmesi vardır. Her cihaz türü kendi görseliyle çizilir (`drawDev`).
 - Dünya bölgesi açmak kendi salonunu açar: ayrı altyapı, kabin ve cihaz yönetimi. Bölge bonusları global kalır.
 - Eski kayıtlar açılışta migrate edilir: her eski rack 12U'luk kabin içinde tek (12U) cihaza dönüşür.
+
+## Şehirler ve salonlar
+
+Oyun açılışında şirket adıyla birlikte başlangıç şehri seçilir. Yapı: şehir, şehrin salonları, salonların kabinleri, kabinlerin cihazları.
+
+Her şehrin değerleri gerçek dünyadaki internet ve fiziksel altyapıdan esinlenmiştir (`catalog.js` içindeki `CITIES`): IX noktası ve bant genişliği çarpanı, denizaltı kablo erişimi, elektrik fiyatı, iklim (PUE ve sıcaklık), arazi maliyeti, şebeke güvenilirliği ve deprem riski. Değerler oyun için yaklaşık hale getirilmiştir.
+
+- Başlangıç şehri ücretsizdir ve bölge bonusu vermez, sadece kendi çarpanlarını getirir.
+- Diğer şehirler itibar ve parayla açılır, her biri kendi salonuyla başlar. Bulunduğun şehirde "Yeni salon" ile ek salon açarsın.
+- Üstteki sekmelerde şehirler, yanlarında seçili şehrin salonları görünür. ⓘ düğmesi şehrin etkilerini ve salonlarını gösterir.
+- Deprem, şebeke kesintisi ve sıcak hava olaylarının ihtimali şehre göre değişir.

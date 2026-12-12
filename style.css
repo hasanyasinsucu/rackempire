@@ -235,3 +235,23 @@ body.coachOn #main{padding-bottom:230px}
 .drawer.wide.full canvas{display:inline-block;max-width:100%}
 @media (min-width:720px){.drawer.wide.full{width:auto}}
 .drawer.wide.full #fc{display:block;margin:0 auto}
+
+/* şehir seçimi ve sekmeler */
+.cities{display:grid;gap:6px;max-height:42vh;overflow:auto;margin:10px 0;padding-right:2px;text-align:left}
+.city{border:1px solid #243a52;border-radius:9px;padding:8px 10px;background:#101b29;cursor:pointer}
+.city.on{border-color:#4dd6e8;background:#12273a}
+.city .ch{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}
+.city .ch b{font-size:14px;color:#e6f0fa}
+.city .ch span{font-size:11px;color:#8fa6bd}
+.city p{margin:5px 0 0;font-size:12px;color:#9db2c8;line-height:1.35}
+.cpills{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.cpill{font-size:10.5px;padding:2px 7px;border-radius:99px;background:#1a2a3b;color:#9db2c8;border:1px solid #243a52}
+.cpill.good{color:#6fe0a0;border-color:#2c5a45}
+.cpill.bad{color:#ff9a8c;border-color:#5f3a38}
+.sepl{width:1px;align-self:stretch;background:#2a3f57;margin:0 2px}
+.pills button.hl{opacity:.9}
+.pills button.ci{padding:4px 9px;flex:0 0 auto}
+.hrow{display:flex;justify-content:space-between;gap:10px;font-size:12px;padding:4px 0;border-bottom:1px solid #1b2b3d;color:#b9cbdd}
+.hrow b{color:#e6f0fa}
+.hh{margin:12px 0 4px;font-size:13px;color:#cfe0f0}
+#mbox h2 small{font-size:12px;color:#8fa6bd;font-weight:400}

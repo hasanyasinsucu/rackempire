@@ -222,3 +222,23 @@ const PARTS=[
 const PARTX={water:{id:'water',n:'Su hasarı (modül değişimi)',f:0.15,sp:'Sprinkler suyundan zarar gören modüller'},gen:{id:'gen',n:'Genel arıza',f:0.05,sp:'Teşhis ve çeşitli parçalar'}};
 g.CAT={cats:CATS,devs:DEVS,list:R.map(r=>DEVS[r[0]]),models:M,infra:INFRA,parts:PARTS,partx:PARTX};
 })(typeof window!=='undefined'?window:globalThis);
+
+/* Şehirler: gerçek dünyadaki internet ve fiziksel altyapıdan esinlenmiş oyun değerleri (yaklaşık).
+   el: elektrik fiyatı çarpanı, tb: iklim sıcaklık farkı (°C), ixm: IP transit ve IXP bant genişliği çarpanı,
+   sub: karanlık fiber ve denizaltı kablo çarpanı, land: salon ve arazi maliyeti çarpanı,
+   gr: şebeke kesintisi ihtimali çarpanı, quake: deprem ihtimali çarpanı. */
+(typeof window!=='undefined'?window:globalThis).CITIES=[
+{id:'ist',reg:'rg_ist',n:'İstanbul',ct:'Türkiye',ix:'DE-CIX Istanbul, Turk-IX',fact:'Avrupa, Orta Doğu ve Orta Asya arasında köprü. Pazar küçük ama hızla büyüyor. Arazi ucuz, en büyük risk deprem.',el:.9,tb:1,ixm:.85,sub:.8,land:.7,gr:1.1,quake:1,cost:5e4,rank:0,rev:.06,slots:1},
+{id:'fra',reg:'rg_fra',n:'Frankfurt',ct:'Almanya',ix:'DE-CIX Frankfurt',fact:'Avrupa\'nın en büyük IX noktası: zirve trafiği yaklaşık 20 Tbps, 1.000\'den fazla ağ. Elektrik ve arazi pahalı.',el:1.45,tb:0,ixm:1.5,sub:.9,land:1.6,gr:.7,quake:0,cost:1.5e6,rank:1,rev:.08,slots:2},
+{id:'ams',reg:'rg_ams',n:'Amsterdam',ct:'Hollanda',ix:'AMS-IX',fact:'Avrupa\'nın en eski ve büyük IX noktalarından biri. Şebeke kapasitesi kısıtlı, yeni tesis açmak zor ve pahalı.',el:1.3,tb:-1,ixm:1.35,sub:1,land:1.5,gr:.8,quake:0,cost:6e6,rank:1,rev:.07,slots:2},
+{id:'sto',reg:'rg_sto',n:'Stockholm',ct:'İsveç',ix:'Netnod',fact:'Soğuk iklim ve düşük karbonlu ucuz elektrik. Serbest soğutma PUE\'yi düşürür. IX daha küçük, bağlantı çeşitliliği sınırlı.',el:.6,tb:-4,ixm:.9,sub:.8,land:1,gr:.6,quake:0,cost:2e7,rank:2,rev:.06,slots:0},
+{id:'lon',reg:'rg_lon',n:'Londra',ct:'Birleşik Krallık',ix:'LINX',fact:'Finans ve içerik pazarı çok büyük. Arazi ve elektrik Avrupa\'nın en pahalıları arasında.',el:1.5,tb:-1,ixm:1.3,sub:1.1,land:2,gr:.8,quake:0,cost:8e7,rank:2,rev:.09,slots:2},
+{id:'mrs',reg:'rg_mrs',n:'Marsilya',ct:'Fransa',ix:'France-IX Marseille, DE-CIX Marseille',fact:'Avrupa\'nın denizaltı kablo kapısı: 15\'ten fazla kablo Asya, Afrika ve Orta Doğu\'dan buraya iner. Fransız nükleer enerjisiyle elektrik makul.',el:.95,tb:2,ixm:1.1,sub:1.8,land:.9,gr:.8,quake:.1,cost:1.5e8,rank:3,rev:.08,slots:1},
+{id:'dub',reg:'rg_dub',n:'Dubai',ct:'BAE',ix:'UAE-IX, DE-CIX Dubai',fact:'Avrupa, Asya ve Afrika kablolarının kesişim noktası. Çöl sıcağı soğutmayı zorlar, elektrik sübvansiyonlu.',el:.7,tb:5,ixm:1,sub:1.1,land:.8,gr:.7,quake:0,cost:3e8,rank:3,rev:.1,slots:2},
+{id:'ash',reg:'rg_vir',n:'Kuzey Virginia',ct:'ABD',ix:'Equinix Ashburn',fact:'Dünyanın en yoğun veri merkezi kümesi (Ashburn). Büyük bulut bölgeleri burada, talep güçlü, şebeke yoğun.',el:.8,tb:1,ixm:1.3,sub:1.2,land:1.2,gr:.9,quake:0,cost:4e9,rank:4,rev:.1,slots:0},
+{id:'bom',reg:'rg_bom',n:'Mumbai',ct:'Hindistan',ix:'NIXI, DE-CIX Mumbai',fact:'Birçok denizaltı kablonun indiği büyük pazar. Arazi ucuz, yaz sıcağı ve şebeke dalgalanması var.',el:1,tb:4,ixm:.8,sub:1.3,land:.6,gr:1.5,quake:0,cost:1.5e10,rank:4,rev:.1,slots:3},
+{id:'jnb',reg:'rg_jnb',n:'Johannesburg',ct:'Güney Afrika',ix:'NAPAfrica',fact:'Afrika\'nın en büyük IX noktası. Planlı elektrik kesintileri yaygın, yedek güç şart. Arazi ucuz.',el:1.1,tb:1,ixm:.8,sub:.9,land:.6,gr:1.8,quake:0,cost:3e10,rank:4,rev:.07,slots:2},
+{id:'sin',reg:'rg_sin',n:'Singapur',ct:'Singapur',ix:'Equinix Singapore, SGIX',fact:'Güneydoğu Asya\'nın kablo ve peering merkezi, zirve trafiği yaklaşık 20 Tbps. Nemli sıcak, arazi çok kısıtlı.',el:1.3,tb:4,ixm:1.2,sub:1.5,land:2,gr:.6,quake:0,cost:5e10,rank:4,rev:.12,slots:3},
+{id:'tok',reg:'rg_tok',n:'Tokyo',ct:'Japonya',ix:'JPNAP, JPIX',fact:'Transpasifik kabloların kapısı, Asya\'nın en zengin pazarlarından biri. Deprem riski yüksek, arazi pahalı.',el:1.35,tb:1,ixm:1.3,sub:1.3,land:1.8,gr:.6,quake:1.4,cost:6e11,rank:5,rev:.14,slots:3},
+{id:'sao',reg:'rg_sao',n:'São Paulo',ct:'Brezilya',ix:'IX.br São Paulo',fact:'Trafik hacmi ve katılımcı sayısında dünyanın en büyük IX noktası (yaklaşık 32 Tbps). Sıcak iklim, şebeke dalgalı.',el:.9,tb:2,ixm:1.5,sub:.9,land:.7,gr:1.3,quake:0,cost:7e12,rank:5,rev:.16,slots:4}
+];

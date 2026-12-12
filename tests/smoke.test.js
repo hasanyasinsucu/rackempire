@@ -93,8 +93,17 @@ setTimeout(()=>{try{
   S.cust=S.cust.filter(c=>c.id!=='az');T.calc();}
  // eski kayit gocu ve bolge salonlari
  {const lg=T.parse(legacy);ok(lg.sites[0].cab.filter(Boolean).length===3&&lg.sites[0].racks.every(r=>r.u===12&&r.t<3),'eski rackler 12U kabine tasinir');
-  S=T.S;S.cash=1e15;S.rep=1e5;const ns=S.sites.length;T.buyItem('rg_ist');ok(S.sites.length===ns+1&&S.sites[ns].rg==='rg_ist'&&S.sites[ns].n==='İstanbul','bolge acilinca kendi salonu olusur');
+  S=T.S;S.cash=1e15;S.rep=1e5;T.buyItem('rg_ist');ok(S.sites.every(x=>x.rg!=='rg_ist'),'ana sehir satin alinamaz');
+  const ns=S.sites.length;T.setHome('fra');ok(S.city==='fra'&&S.sites[0].city==='fra','baslangic sehri degisir');
+  T.buyItem('rg_ist');ok(S.sites.length===ns+1&&S.sites[ns].rg==='rg_ist'&&S.sites[ns].city==='ist'&&S.sites[ns].n==='Salon 1','sehir acilinca kendi salonu olusur');
+  {const cs0=S.cs;T.switchSite(ns);T.buyItem('site');const last=S.sites[S.sites.length-1];ok(last.city==='ist'&&last.n==='Salon 2','yeni salon bulunulan sehre eklenir');T.switchSite(cs0);
+   const mk=T.CITY('sto'),fr=T.CITY('fra');ok(mk.el<fr.el&&mk.tb<fr.tb&&fr.ixm>mk.ixm,'sehir verileri farkli');
+   S.sites[0].city='sto';T.calc();const pS=T.C.sites[0].pue;S.sites[0].city='sin';T.calc();ok(T.C.sites[0].pue>pS,'sicak sehirde PUE yuksek');
+   S.sites[0].city='fra';T.calc();const upF=T.C.sites[0].up;S.sites[0].city='ist';T.calc();ok(T.C.sites[0].up!==upF||Object.keys(S.sites[0].b).every(k=>!S.sites[0].b[k]),'sehir internet kapasitesini degistirir');
+   S.sites[0].city='tok';{const live0=S.sites[0].racks.filter(r=>r&&!r.br).length;let br=0;for(let i=0;i<40&&!br;i++){T.startEv('quake');br=S.sites[0].racks.filter(r=>r&&r.br).length;}ok(live0===0||br>0,'deprem cihazlari bozar');}
+   S.sites[0].city='fra';ok(T.evW('quake')<T.evW('outage')+1&&T.evW('quake')>=0,'olay agirligi hesaplanir');}
   const raw2=T.ser();const p2=T.parse(raw2);ok(p2.sites.some(x=>x.rg==='rg_ist'),'bolge salonu kayitta korunur');
+  ok(p2.city==='fra'&&p2.sites.every(x=>x.city&&x.n),'sehir kayitta korunur');
   const gv=T.parse(JSON.stringify({v:1,cash:5,b:{rg_fra:1}}));ok(gv.sites.some(x=>x.rg==='rg_fra'),'eski kayitta acik bolgeye salon eklenir');}
  // otomatik sozlesme: doluluk esigi
  {S=T.S;S.cash=1e12;S.r.auto2=1;S.auto.sign=true;S.cust=[];S.offers=[];T.calc();

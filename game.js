@@ -93,18 +93,12 @@ const NETV={transit:4,ixp:50,fiber:600,cable:10000};
 const SECN=['Kartlı giriş ve kafes','CCTV ve 7/24 nöbet','WAF ve güvenlik duvarı','DDoS koruması ve SOC','Gazlı söndürme ve biyometrik kapı','Sıfır güven mimarisi'];
 const SECC=[800,12000,150000,2e6,2.5e7,4e8];
 const SECD=['Kapıyı kilitler. E-ticaret müşterileri gelir.','Hırsızlığı caydırır. Oyun ve medya müşterileri gelir.','Siber saldırı zararını azaltır.','DDoS saldırılarının çoğunu otomatik keser. Bankalar gelir.','Yangını otomatik söndürür. Telekom gelir.','Kamu ve savunma müşterileri gelir.'];
-const REGS=[
-{id:'rg_ist',n:'İstanbul PoP',cost:5e4,rank:0,rev:.06,slots:1},
-{id:'rg_fra',n:'Frankfurt bağlantı noktası',cost:1.5e6,rank:1,rev:.08,slots:2},
-{id:'rg_sto',n:'Stockholm soğuk iklim kampüsü',cost:2e7,rank:2,rev:.06,slots:0,pue:.08},
-{id:'rg_dub',n:'Dubai bölgesi',cost:3e8,rank:3,rev:.10,slots:2},
-{id:'rg_vir',n:'Kuzey Virginia kampüsü',cost:4e9,rank:4,rev:.10,slots:0,elec:.2},
-{id:'rg_sin',n:'Singapur bölgesi',cost:5e10,rank:4,rev:.12,slots:3},
-{id:'rg_tok',n:'Tokyo bölgesi',cost:6e11,rank:5,rev:.14,slots:3},
-{id:'rg_sao',n:'São Paulo bölgesi',cost:7e12,rank:5,rev:.16,slots:4}
-];
-const regDesc=r=>['Kendi salonu açılır','Tüm gelir +%'+Math.round(r.rev*100),r.slots?'müşteri slotu +'+r.slots:'',r.pue?'PUE -'+r.pue:'',r.elec?'elektrik faturası -%'+Math.round(r.elec*100):''].filter(Boolean).join(', ')+'.';
-const REGSN={rg_ist:'İstanbul',rg_fra:'Frankfurt',rg_sto:'Stockholm',rg_dub:'Dubai',rg_vir:'Virginia',rg_sin:'Singapur',rg_tok:'Tokyo',rg_sao:'São Paulo'};
+const CITIES=window.CITIES||[];
+const CITY=id=>CITIES.find(c=>c.id===id)||CITIES[0];
+const REGS=CITIES.map(c=>({id:c.reg,city:c.id,n:c.n,cost:c.cost,rank:c.rank,rev:c.rev,slots:c.slots}));
+const regDesc=r=>['Şehirde kendi salonun açılır','Tüm gelir +%'+Math.round(r.rev*100),r.slots?'müşteri slotu +'+r.slots:''].filter(Boolean).join(', ')+'.';
+const REGSN=Object.fromEntries(REGS.map(r=>[r.id,r.n]));
+const netF=(k,cm)=>(k==='transit'||k==='ixp')?cm.ixm:cm.sub;
 const regSum=f=>REGS.reduce((s,r)=>s+(nb(r.id)?(r[f]||0):0),0);
 const SWV={sw1:40,sw2:400,sw3:8000,sw4:100000};
 const DEVKW={sw1:0.14,sw2:0.2,sw3:0.7,sw4:1.5,fw1:0.16,fw2:1.5,lb:0.25,pdu:0.02};
@@ -146,7 +140,7 @@ const BUY=[
 {id:'site',g:'fac',n:'Yeni salon',d:'',c:n=>SITEC[n],max:4},
 {id:'spare',g:'fac',n:'Yedek parça deposu',d:'Onarım parçaları -%8 (en çok %40). Sahada stok tutulur.',c:gp(2000,1.6),max:5},
 {id:'mkt',g:'biz',n:'Pazarlama kampanyası',d:'Kendiliğinden gelen talep +%5 (en çok %85).',c:gp(1500,1.55),max:7},
-...REGS.map(r=>({id:r.id,g:'reg',n:r.n,d:regDesc(r),c:()=>r.cost,max:1,lock:()=>rankIdx()>=r.rank?null:'İtibar: '+RANKS[r.rank]}))
+...REGS.map(r=>({id:r.id,g:'reg',n:r.n+' şehri',d:regDesc(r),c:()=>r.cost,max:1,lock:()=>S.city===r.city?'Ana şehrin':rankIdx()>=r.rank?null:'İtibar: '+RANKS[r.rank]}))
 ];
 const GROUPS=[['pow','Güç'],['cool','Soğutma'],['net','Ağ'],['fire','Yangın'],['sec','Güvenlik'],['fac','Tesis'],['reg','Bölgeler'],['biz','İş']];
 const STAFF=[
@@ -180,6 +174,7 @@ ddos:{n:'DDoS saldırısı',bad:1,dur:35,min:1,w:3},
 cut:{n:'Fiber kesintisi',bad:1,dur:45,min:1,w:2},
 ransom:{n:'Fidye yazılımı',bad:1,dur:25,min:2,w:2},
 fail:{n:'Donanım arızası',bad:1,dur:0,min:0,w:4},
+quake:{n:'Deprem',bad:1,dur:0,min:1,w:1.5},
 fire:{n:'Rack yangını',bad:1,dur:14,min:3,w:1},
 chip:{n:'Çip kıtlığı',bad:1,dur:120,min:1,w:2},
 priceup:{n:'Elektrik zammı',bad:1,dur:120,min:0,w:2},
@@ -266,7 +261,7 @@ let S,C={G:1,hw:1,load:0,cap:0};
 function fresh(){
   const racks=[];const cab=emptyCabs();cab[0]={u:12,inv:12};
   for(let i=0;i<8;i++)racks.push({k:'host',l:1,br:false,inv:devCost('host',undefined,1),t:0,u:1});
-  return {v:2,cash:200,rp:0,rep:0,t:0,run:0,total:0,shares:0,ipos:0,racks,sites:[{n:SITEN[0],racks,cab,b:{},temp:22,lf:0}],cs:0,dq:{day:'',list:[]},b:{},r:{},st:{},offers:[],cust:[],ev:[],ach:{},
+  return {v:2,cash:200,rp:0,rep:0,t:0,run:0,total:0,shares:0,ipos:0,racks,sites:[{n:'Salon 1',city:'ist',racks,cab,b:{},temp:22,lf:0}],city:'ist',cs:0,dq:{day:'',list:[]},b:{},r:{},st:{},offers:[],cust:[],ev:[],ach:{},
     stats:{clicks:0,bubbles:0,repairs:0,blocked:0,signed:0,sold:0,ups:0,res:0},oc:{until:0,cd:0},auto:{upg:true,sign:true,add:true,infra:true},tk:{},bf:{maint:0,sprint:0,pen:0},
     last:Date.now(),daily:{day:'',streak:0},snd:false,temp:22,cp:1,ep:1,nextEv:150,nextOffer:6,nextBubble:60,sel:-1,dsel:-1,tab:'floor',sub:'pow',tut:false,co:'',onb:0,lastNet:0,lastRp:0,techAcc:0};
 }
@@ -277,15 +272,17 @@ function parse(raw){
     const oldTop=Array.isArray(o.racks)&&o.racks.length===NT?o.racks:null;
     for(const k of ['offers','cust','ev'])if(!Array.isArray(s[k]))s[k]=[];
     for(const list of [s.offers,s.cust])for(const x of list)if(!x.k||!TYPES[x.k])x.k=(SECTM[x.s]&&SECTM[x.s].svc[0])||'host';
-    if(!Array.isArray(o.sites)||!o.sites.length){const b={};for(const id of PS){if(s.b[id]!==undefined){b[id]=s.b[id];delete s.b[id];}}s.sites=[{n:SITEN[0],racks:oldTop,b,temp:s.temp}];s.cs=0;}
-    s.sites.forEach((st,i)=>{st.n=st.n||SITEN[i]||('Salon '+(i+1));st.b=st.b||{};
+    if(!Array.isArray(o.sites)||!o.sites.length){const b={};for(const id of PS){if(s.b[id]!==undefined){b[id]=s.b[id];delete s.b[id];}}s.sites=[{n:'Salon 1',racks:oldTop,b,temp:s.temp}];s.cs=0;}
+    if(!CITIES.some(c=>c.id===s.city))s.city='ist';
+    s.sites.forEach((st,i)=>{st.b=st.b||{};const rgc=st.rg&&REGS.find(r=>r.id===st.rg);st.city=rgc?rgc.city:(CITIES.some(c=>c.id===st.city)?st.city:s.city);
       if(!Array.isArray(st.cab)||st.cab.length!==NT){
         const old=Array.isArray(st.racks)&&st.racks.length===NT?st.racks:null;st.cab=emptyCabs();const Ls=[];
         if(old)old.forEach((r,j)=>{if(r){st.cab[j]={u:UREF,inv:0};Ls.push({...r,t:j,u:UREF});}});
         st.racks=Ls;
       }else st.racks=(Array.isArray(st.racks)?st.racks:[]).filter(r=>r&&st.cab[r.t]&&TYPES[r.k]);
       st.temp=st.temp||22;});
-    for(const r of REGS)if(s.b[r.id]&&!s.sites.some(x=>x.rg===r.id))s.sites.push(newSite(r.n,r.id));
+    for(const r of REGS)if(s.b[r.id]&&!s.sites.some(x=>x.rg===r.id))s.sites.push(newSite('Salon 1',r.id,r.city));
+    {const cnt={};for(const st of s.sites){cnt[st.city]=(cnt[st.city]|0)+1;st.n='Salon '+cnt[st.city];}}
     s.cs=clamp(s.cs|0,0,s.sites.length-1);s.racks=s.sites[s.cs].racks;s.temp=s.sites[s.cs].temp;
     if(!Array.isArray(s.dq.list))s.dq.list=[];
     return s;
@@ -303,7 +300,9 @@ const nS=id=>S.st[id]|0;
 const secLv=()=>{let n=0;for(let i=1;i<=6;i++)if(nb('sec'+i))n=i;return n;};
 const rankIdx=()=>{let i=0;for(let k=0;k<RTH.length;k++)if(S.rep>=RTH[k])i=k;return i;};
 const nRacks=()=>Math.floor(S.sites.reduce((n,s)=>n+s.racks.reduce((a,r)=>a+(r?uw(r.u):0),0),0)+1e-9);
-const newSite=(n,rg)=>({n,racks:[],cab:emptyCabs(),b:{},temp:22,lf:0,rg});
+const newSite=(n,rg,city)=>({n,city,racks:[],cab:emptyCabs(),b:{},temp:22,lf:0,rg});
+const siteT=st=>CITY(st.city).n+' · '+st.n;
+const hallsOf=cid=>S.sites.filter(x=>x.city===cid);
 const cabUsed=(st,t)=>{let u=0;for(const r of st.racks)if(r&&r.t===t)u+=r.u;return u;};
 const tDevs=(st,t)=>{const a=[];for(let i=0;i<st.racks.length;i++){const r=st.racks[i];if(r&&r.t===t)a.push(i);}return a;};
 function addDev(st,d){const i=st.racks.indexOf(null);if(i<0){st.racks.push(d);return st.racks.length-1;}st.racks[i]=d;return i;}
@@ -340,7 +339,7 @@ function calc(){
   const svc={};for(const k of SVCS)svc[k]={cap:0,eff:0,org:0,d:0,dr:0};
   const SC=[];let mineRev=0,kwT=0,loadT=0,broken=0,elec=0,rpRack=0,wq=0,wcap=0;
   S.sites.forEach((st,si)=>{
-    let skw=0,sbw=0,smine=0,sbr=0,scap=0;const sc={};
+    let skw=0,sbw=0,smine=0,sbr=0,scap=0;const sc={};const cm=CITY(st.city);const pueS=Math.max(1.05,pue+0.02*cm.tb);
     for(const r of st.racks){
       if(!r)continue;if(r.br){sbr++;continue;}
       const o=rOut(r.k,r.l,r.m,r.u);
@@ -352,11 +351,11 @@ function calc(){
     if(oc)skw*=1.4;
     let supply=10;for(const k in POWV)supply+=POWV[k]*(st.b[k]|0);
     const ou=S.ev.find(e=>e.k==='outage'&&e.sid===si);if(ou)supply*=1-ou.sev;
-    const sload=skw*pue;const pThr=sload>0?Math.min(1,supply/sload):1;
+    const sload=skw*pueS;const pThr=sload>0?Math.min(1,supply/sload):1;
     let cool=8;for(const k in COOLV)cool+=COOLV[k]*(st.b[k]|0);
     if(S.ev.some(e=>e.k==='heat'&&e.sid===si))cool*=0.75;
     const heatR=cool>0?skw/cool:9;const t=st.temp;const hThr=t<=30?1:Math.max(0.25,1-(t-30)/20);
-    let up=2;for(const k in NETV)up+=NETV[k]*(st.b[k]|0);
+    let up=2;for(const k in NETV)up+=NETV[k]*netF(k,cm)*(st.b[k]|0);
     if(st.lf===undefined)st.lf=up;
     let fab=12+st.lf;for(const k in SWV)fab+=SWV[k]*(st.b[k]|0);
     if(S.ev.some(e=>e.k==='cut'&&e.sid===si))up*=0.5;
@@ -367,9 +366,9 @@ function calc(){
     const q=Math.min(pThr,hThr,nThr);
     for(const k in sc){svc[k].cap+=sc[k];svc[k].eff+=sc[k]*q;}
     mineRev+=smine*G*cpE*q;
-    elec+=skw*pue*epE*0.15*(1-Math.min(0.3,0.01*(st.b.solar|0)))*(1-0.015*Math.min(6,st.b.pdu|0))*(1-regSum('elec'));
+    elec+=skw*pueS*epE*cm.el*0.15*(1-Math.min(0.3,0.01*(st.b.solar|0)))*(1-0.015*Math.min(6,st.b.pdu|0))*(1-regSum('elec'));
     wq+=q*(scap+1e-9);wcap+=scap+1e-9;kwT+=skw;loadT+=sload;broken+=sbr;
-    SC.push({n:st.n,supply,load:sload,kw:skw,cool,heatR,temp:t,hThr,pThr,nc,up,fab,nd,nThr,q,broken:sbr});
+    SC.push({n:siteT(st),pue:pueS,supply,load:sload,kw:skw,cool,heatR,temp:t,hThr,pThr,nc,up,fab,nd,nThr,q,broken:sbr});
   });
   const q=wcap>1e-6?wq/wcap:1;
   for(const c of S.cust){const s=svc[c.k];if(s){const d=c.nd*G;s.d+=d;s.dr+=d*c.mult;}}
@@ -379,7 +378,7 @@ function calc(){
     s.rev=(s.org+s.dr)*s.served*(SEAS.svc[k]||1)*SEAS.rev;capG+=s.cap;D+=s.D;{const u=Math.min(s.D,s.eff);used+=u;if(s.D>0){usedO+=u*s.org/s.D;}}effT+=s.eff;rev+=s.rev;}
   let sal=0;for(const s of STAFF)sal+=s.sal*nS(s.id);sal*=1+0.5*nb('tier');
   const gross=rev+mineRev;const cu=SC[S.cs];
-  C={G,pue,load:cu.load,loadT,kw:cu.kw,supply:cu.supply,pThr:cu.pThr,cool:cu.cool,heatR:cu.heatR,hThr:cu.hThr,nc:cu.nc,nd:cu.nd,nThr:cu.nThr,q,orgF,cap:capG,organic:capG*orgF,D,util:effT>0?used/effT:0,utilO:effT>0?usedO/effT:0,svc,sites:SC,rev,mine:mineRev,gross,elec,sal,cost:elec+sal,net:gross-elec-sal,broken,hw:evA('chip')?1.3:1,oc,cpE,epE,idx,rpRack};
+  C={G,pue:cu.pue,load:cu.load,loadT,kw:cu.kw,supply:cu.supply,pThr:cu.pThr,cool:cu.cool,heatR:cu.heatR,hThr:cu.hThr,nc:cu.nc,nd:cu.nd,nThr:cu.nThr,q,orgF,cap:capG,organic:capG*orgF,D,util:effT>0?used/effT:0,utilO:effT>0?usedO/effT:0,svc,sites:SC,rev,mine:mineRev,gross,elec,sal,cost:elec+sal,net:gross-elec-sal,broken,hw:evA('chip')?1.3:1,oc,cpE,epE,idx,rpRack};
 }
 
 /* ===================== OYUN MANTIĞI ===================== */
@@ -390,9 +389,9 @@ function toast(m,cls){
   const box=$('#toasts');box.appendChild(t);while(box.children.length>2)box.removeChild(box.firstChild);
   document.body.classList.add('hasT');setTimeout(()=>{t.remove();if(!box.children.length)document.body.classList.remove('hasT');},3200);
 }
-let AC=null;
+let AC=null,QUIET=false;
 function beep(f,d,ty,v){
-  if(!S.snd)return;
+  if(!S.snd||QUIET)return;
   try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();
     o.type=ty||'sine';o.frequency.value=f;g.gain.value=v||0.05;o.connect(g);g.connect(AC.destination);o.start();
     g.gain.exponentialRampToValueAtTime(0.0001,AC.currentTime+(d||0.08));o.stop(AC.currentTime+(d||0.08)+0.02);}catch(e){}
@@ -401,14 +400,14 @@ function fx(txt,x,y,col){
   const e=document.createElement('div');e.className='fx';e.textContent=txt;e.style.left=x+'px';e.style.top=y+'px';e.style.color=col||'#ffb84a';
   document.body.appendChild(e);setTimeout(()=>e.remove(),1000);
 }
-function bcost(it){return Math.ceil(it.c(nb(it.id)));}
+function bcost(it){return Math.ceil(it.c(nb(it.id))*((it.id==='hall'||it.id==='site')?CITY(S.sites[S.cs].city).land:1));}
 function buyItem(id){
   const it=BUY.find(b=>b.id===id);if(!it)return;
   if(nb(id)>=it.max)return;if(it.lock&&it.lock())return;
   const c=bcost(it);if(S.cash<c)return;
   S.cash-=c;bset(id);beep(560,0.08);beep(840,0.1);
-  if(id==='site'){S.sites.push(newSite(SITEN[S.b.site|0]||('Salon '+(S.sites.length+1))));toast('Yeni salon açıldı: '+S.sites[S.sites.length-1].n+'. Üstteki salon sekmesinden geçiş yap.','gold');}
-  {const rg=REGS.find(r=>r.id===id);if(rg){S.sites.push(newSite(REGSN[id]||rg.n,id));toast(REGSN[id]+' salonu açıldı. Üstteki sekmeden kendi altyapısını ve kabinlerini yönet.','gold');}}
+  if(id==='site'){const cid=S.sites[S.cs].city;const ns=newSite('Salon '+(hallsOf(cid).length+1),undefined,cid);S.sites.push(ns);toast(CITY(cid).n+' şehrinde yeni salon açıldı: '+ns.n+'. Üstteki sekmeden geçiş yap.','gold');}
+  {const rg=REGS.find(r=>r.id===id);if(rg){S.sites.push(newSite('Salon 1',id,rg.city));toast(rg.n+' şehri açıldı. Üstteki şehir sekmesinden kendi salonunu, altyapısını ve kabinlerini yönet.','gold');}}
   if(id==='hall'){layoutDirty=true;toast('Salon büyüdü: '+HALLS[nb('hall')].join(' x ')+' kare','good');}
   if(id==='tier')toast('Tier '+['','I','II','III','IV'][nb('tier')]+' sertifikası alındı.','gold');
   calc();render(true);
@@ -447,7 +446,7 @@ function placeDev(t,k,m,qty,st){
   const u=devU(k,m);let n=0;const want=qty==='fill'?999:Math.max(1,qty|0||1);
   while(n<want&&cb.u-cabUsed(st,t)>=u){const c=devCost(k,m,u);if(S.cash<c)break;
     S.cash-=c;const d={k,l:1,br:false,inv:c,t,u};if(m!==undefined&&m!==CAT.models[k].std)d.m=m;addDev(st,d);n++;}
-  if(n){beep(480,0.07);beep(720,0.09);if(st===S.sites[S.cs]){calc();renderSel();}}
+  if(n){beep(480,0.07);beep(720,0.09);if(st===S.sites[S.cs]){calc();if(!QUIET)renderSel();}}
   return n;
 }
 function upPlan(rk,n){
@@ -461,7 +460,7 @@ function upgrade(i,n,st){
   S.cash-=p.cost;rk.inv+=p.cost;S.stats.ups+=p.cnt;
   const before=rk.l;rk.l=p.l;rk.fl=performance.now();rk.fd=p.l-before;
   for(const m of MS)if(before<m&&rk.l>=m)toast(TYPES[rk.k].n+' seviye '+m+': üretim x2!','gold');
-  beep(600,0.06);beep(900,0.08);calc();renderSel();
+  beep(600,0.06);beep(900,0.08);calc();if(!QUIET)renderSel();
 }
 let MV=-1;
 function moveRack(a,b){
@@ -534,8 +533,8 @@ function tradeIn(i,k){
 function planPrep(k,si){
   si=si===undefined?S.cs:si;const stp=S.sites[si];const nbx=id=>(PS.has(id)?stp.b:S.b)[id]|0;
   const T=TYPES[k];const cu=C.sites[si];const N=PREPN;
-  const need={pow:Math.max(0,T.kw*C.pue*N-(cu.supply-cu.load)),cool:Math.max(0,T.kw*N-(cu.cool-cu.kw)),net:Math.max(0,T.bw*N-(cu.nc-cu.nd))};
-  const V={pow:POWV,cool:COOLV,net:NETV};let cost=0;const buys=[];const added={};
+  const need={pow:Math.max(0,T.kw*cu.pue*N-(cu.supply-cu.load)),cool:Math.max(0,T.kw*N-(cu.cool-cu.kw)),net:Math.max(0,T.bw*N-(cu.nc-cu.nd))};
+  const cmP=CITY(stp.city);const V={pow:POWV,cool:COOLV,net:Object.fromEntries(Object.keys(NETV).map(k=>[k,NETV[k]*netF(k,cmP)]))};let cost=0;const buys=[];const added={};
   for(const g of ['pow','cool','net']){
     let d=need[g];let guard=0;
     while(d>0&&guard++<300){
@@ -550,7 +549,7 @@ function planPrep(k,si){
 function prepInfra(k,si){
   si=si===undefined?S.cs:si;const pl=planPrep(k,si);if(!pl.ok||!pl.cost||S.cash<pl.cost)return 0;
   const stp=S.sites[si];S.cash-=pl.cost;for(const id of pl.buys){const d=PS.has(id)?stp.b:S.b;d[id]=(d[id]|0)+1;}
-  toast((S.sites.length>1?stp.n+': ':'')+'Altyapı hazırlandı: '+pl.buys.length+' parça eklendi.','good');beep(560,0.08);beep(840,0.1);calc();renderSel();return pl.cost;
+  toast((S.sites.length>1?siteT(stp)+': ':'')+'Altyapı hazırlandı: '+pl.buys.length+' parça eklendi.','good');beep(560,0.08);beep(840,0.1);calc();if(!QUIET)renderSel();return pl.cost;
 }
 function switchSite(i){
   if(i===S.cs||!S.sites[i])return;S.sites[S.cs].temp=S.temp;S.cs=i;S.racks=S.sites[i].racks;S.temp=S.sites[i].temp;S.sel=-1;S.dsel=-1;MV=-1;layoutDirty=true;calc();render(true);
@@ -592,8 +591,17 @@ function doTask(id){
   if(id==='road'){genOffer();genOffer();toast('Satış turu: yeni teklifler geldi.','good');}
   beep(640,0.08);calc();render(true);
 }
+/* şehre göre olay ağırlığı: deprem, şebeke kesintisi ve sıcak hava dalgası şehrin gerçek risklerine bağlı */
+const siteHz=(st,k)=>{const c=CITY(st.city);return k==='quake'?c.quake:k==='outage'?c.gr:k==='heat'?clamp(1+0.1*c.tb,0.5,1.8):1;};
+const evW=k=>(k==='quake'||k==='outage'||k==='heat')?S.sites.reduce((a,st)=>a+siteHz(st,k),0)/S.sites.length:1;
+function pickSite(k){const w=S.sites.map(st=>siteHz(st,k));let x=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<w.length;i++){x-=w[i];if(x<=0)return i;}return 0;}
 function startEv(k){
   const d=EVD[k];const sec=secLv();const idx=rankIdx();
+  if(k==='quake'){
+    const si=pickSite('quake'),st=S.sites[si];const live=st.racks.filter(r=>r&&!r.br);if(!live.length)return;
+    const p=(0.1+0.2*Math.random())*(1-0.15*nb('tier'));let n=0;for(const r of live)if(Math.random()<p){breakRack(r);n++;}
+    S.rep=Math.max(0,S.rep-3);toast('Deprem: '+siteT(st)+' salonunda '+n+' cihaz arızalandı. Kabinlere dokunarak onar.','bad');beep(150,0.35,'square',0.05);return;
+  }
   if(k==='fail'){
     const live=[];S.sites.forEach((st,si)=>st.racks.forEach((r,i)=>{if(r&&!r.br)live.push([si,i]);}));if(!live.length)return;
     const eq=S.sites.reduce((a,x)=>a+x.racks.reduce((b,r)=>b+(r?uw(r.u):0),0),0);const n=Math.min(live.length,1+Math.floor(Math.random()*Math.max(1,eq/8)));
@@ -613,7 +621,7 @@ function startEv(k){
     if(Math.random()<ch){S.stats.blocked++;toast(d.n+' otomatik engellendi.','good');return;}
   }
   const e={k,end:S.t+d.dur,born:S.t};
-  if(k==='outage'||k==='heat'||k==='ddos'||k==='cut')e.sid=Math.floor(Math.random()*S.sites.length);
+  if(k==='outage'||k==='heat')e.sid=pickSite(k);else if(k==='ddos'||k==='cut')e.sid=Math.floor(Math.random()*S.sites.length);
   if(k==='outage'){const st=S.sites[e.sid];e.sev=0.7*Math.pow(0.85,st.b.gen|0)*Math.pow(0.88,st.b.ups|0);}
   if(k==='fire'){const live=[];S.sites.forEach((st,si)=>st.cab.forEach((c,i)=>{if(c)live.push([si,i]);}));if(!live.length)return;
     const pp=pick(live);const fst=S.sites[pp[0]];
@@ -662,7 +670,7 @@ function offline(dt){
 function step(dt){
   S.t+=dt;
   for(let si=0;si<S.sites.length;si++){
-    const sc=C.sites[si];if(!sc)continue;const r=sc.heatR||0;let tg=20+10*Math.min(r,1)+(r>1?40*(r-1):0);tg=Math.min(tg,80);
+    const sc=C.sites[si];if(!sc)continue;const r=sc.heatR||0;let tg=20+CITY(S.sites[si].city).tb+10*Math.min(r,1)+(r>1?40*(r-1):0);tg=Math.min(tg,80);
     const st=S.sites[si];if(si===S.cs)st.temp=S.temp;st.temp+=(tg-st.temp)*Math.min(1,dt*0.12);if(si===S.cs)S.temp=st.temp;
   }
   calc();
@@ -689,9 +697,9 @@ function step(dt){
   S.nextEv-=dt;
   if(S.nextEv<=0){
     S.nextEv=rnd(70,150)*(1+0.12*nb('tier'));
-    const ok=Object.keys(EVD).filter(k=>EVD[k].min<=idx&&!(EVD[k].bad&&S.t<240)&&!evA(k));
-    const tot=ok.reduce((s,k)=>s+EVD[k].w,0);let x=Math.random()*tot,ch=ok[0];
-    for(const k of ok){x-=EVD[k].w;if(x<=0){ch=k;break;}}
+    const ok=Object.keys(EVD).filter(k=>EVD[k].min<=idx&&!(EVD[k].bad&&S.t<240)&&!evA(k)&&evW(k)>0);
+    const tot=ok.reduce((s,k)=>s+EVD[k].w*evW(k),0);let x=Math.random()*tot,ch=ok[0];
+    for(const k of ok){x-=EVD[k].w*evW(k);if(x<=0){ch=k;break;}}
     if(ch)startEv(ch);
   }
   S.nextBubble-=dt;if(S.nextBubble<=0){S.nextBubble=rnd(55,110);bubble();}
@@ -717,7 +725,7 @@ function step(dt){
   if(acc.c>=2){acc.c=0;checkAch();}
 }
 const acc={m:0,s:0,a:0,c:0,h:0,z:0};
-function headOK(cu,dk,db){return cu&&cu.supply-cu.load>=dk*C.pue&&(cu.kw+dk)/Math.max(1e-9,cu.cool)<=0.95&&cu.nc-cu.nd>=db;}
+function headOK(cu,dk,db){return cu&&cu.supply-cu.load>=dk*cu.pue&&(cu.kw+dk)/Math.max(1e-9,cu.cool)<=0.95&&cu.nc-cu.nd>=db;}
 /* bir hizmet türü için en ucuz kapasite artışını (yükseltme / cihaz ekleme) bulur ve uygular; harcananı döndürür */
 function growType(k,budget,n){
   n=Math.max(1,n|0);const T=TYPES[k];let best=null;const blocked=[];
@@ -771,6 +779,11 @@ function growType(k,budget,n){
 }
 function autoUp(){
   if(!S.auto.upg&&!S.auto.add)return;
+  QUIET=true;const c0=S.cash;
+  try{autoUp0();}finally{QUIET=false;}
+  if(S.cash<c0){beep(600,0.06);beep(900,0.08);renderSel();}
+}
+function autoUp0(){
   let budget=S.cash*0.4;const thr=Math.max(0.9,(C.orgF||0.5)+0.06);const act=new Set();
   for(let it=0;it<40&&budget>0;it++){
     let did=false;
@@ -896,11 +909,12 @@ function devImg(k){
   }catch(e){u='';}
   return DIMG[k]=u;
 }
-function hexA(h,a){const A=hex(h);return 'rgba('+A[0]+','+A[1]+','+A[2]+','+a.toFixed(2)+')';}
+const HXA=new Map();
+function hexA(h,a){const key=h+Math.round(a*50);let v=HXA.get(key);if(v===undefined){const A=hex(h);v='rgba('+A[0]+','+A[1]+','+A[2]+','+(Math.round(a*50)/50).toFixed(2)+')';HXA.set(key,v);}return v;}
 function draw(ts){
   requestAnimationFrame(draw);
   if(S.tab!=='floor'||document.hidden)return;
-  if(ts-draw.last<33)return;draw.last=ts;
+  const nd=S.racks.length;if(ts-draw.last<(nd>300?125:nd>120?83:nd>40?50:33))return;draw.last=ts;
   if(layoutDirty||cv.parentElement.clientWidth!==L.W)if(!layout())return;
   const t=ts/1000;cx.setTransform(L.dpr,0,0,L.dpr,0,0);cx.clearRect(0,0,L.W,L.H);
   const heat=clamp((S.temp-27)/18,0,1);TA=tileAggs(S.sites[S.cs]);
@@ -1135,7 +1149,7 @@ function drawFac(t){
   if(cut){lab('✕ fiber kesik',W*0.17,my-H*0.1,'#ff6a5e');}
   lab('SOKAK',W*0.05,H-fs,'#4a5d72');if(b('cable'))lab('DENİZ ▸',W*0.93,H-fs,'#6a60b0');
   // başlık şeridi
-  lab('Tesis kesiti · '+st.n,6,fs*0.9,'#cfe0f0','left');
+  lab('Tesis kesiti · '+siteT(st),6,fs*0.9,'#cfe0f0','left');
   // yanıp sönen kesinti
   if(out){g.fillStyle='rgba(255,60,60,'+(0.08+0.06*Math.sin(t*8)).toFixed(2)+')';g.fillRect(0,0,W,gY);}
 }
@@ -1206,9 +1220,14 @@ function advisor(){
 let advGo=['floor'];
 let CATSEL='srv';
 function renderSites(){
-  const multi=S.sites.length>1;
-  const hh=multi?S.sites.map((st,i)=>{const sc=C.sites[i];const bad=sc&&(sc.pThr<0.98||sc.heatR>1||sc.nThr<0.98||sc.broken>0);return '<button data-a="site" data-i="'+i+'" class="'+(i===S.cs?'on':'')+'">'+esc(st.n)+(bad?' !':'')+'</button>';}).join(''):'';
-  for(const id of ['#sb1','#sb2']){const e=$(id);if(e._h!==hh){e.innerHTML=hh;e._h=hh;}e.hidden=!multi;}
+  const bad=i=>{const sc=C.sites[i];return !!sc&&(sc.pThr<0.98||sc.heatR>1||sc.nThr<0.98||sc.broken>0);};
+  const cur=S.sites[S.cs].city,cids=[];S.sites.forEach(st=>{if(!cids.includes(st.city))cids.push(st.city);});
+  let hh=cids.map(cid=>{const idx=S.sites.map((st,i)=>st.city===cid?i:-1).filter(i=>i>=0);const on=cid===cur;
+    return '<button data-a="site" data-i="'+(on?S.cs:idx[0])+'" class="'+(on?'on':'')+'" title="'+esc(CITY(cid).ct)+'">'+esc(CITY(cid).n)+(idx.some(bad)?' !':'')+'</button>';}).join('');
+  const halls=S.sites.map((st,i)=>[st,i]).filter(x=>x[0].city===cur);
+  if(halls.length>1)hh+='<span class="sepl"></span>'+halls.map(([st,i])=>'<button data-a="site" data-i="'+i+'" class="hl '+(i===S.cs?'on':'')+'">'+esc(st.n)+(bad(i)?' !':'')+'</button>').join('');
+  hh+='<button data-a="cityinfo" class="ci" aria-label="Şehir bilgisi" title="Şehir bilgisi">ⓘ</button>';
+  for(const id of ['#sb1','#sb2']){const e=$(id);if(e._h!==hh){e.innerHTML=hh;e._h=hh;}e.hidden=false;}
 }
 const DIS={};
 function relT(s){s=Math.max(0,Math.floor(s));return s<5?'· şimdi':s<60?'· '+s+' sn':'· '+Math.floor(s/60)+' dk';}
@@ -1233,7 +1252,7 @@ function renderFloor(){
     if(e.k==='viral')desc='Gelir %60 arttı.';
     if(e.k==='crypto')desc='Kripto fiyatı 3 kat.';
     if(e.k==='pricedown')desc='Elektrik fiyatı yarıya düştü.';
-    if(e.sid!==undefined&&S.sites.length>1&&S.sites[e.sid])desc=S.sites[e.sid].n+': '+desc;
+    if(e.sid!==undefined&&S.sites.length>1&&S.sites[e.sid])desc=siteT(S.sites[e.sid])+': '+desc;
     return post('e'+e.k+(e.sid===undefined?'':e.sid),d.bad?'bad':'good',d.bad?'🚨':'📈',d.n,'@olay','<span class="tm" '+ta('ev'+e.k,dur(e.end-S.t))+'></span>',desc,btn?'<div class="pa">'+btn+'</div>':'');
   });
   const xb=k=>'<button class="x" data-a="dis" data-dk="'+k+'" aria-label="Kapat">✕</button>';
@@ -1306,7 +1325,7 @@ function renderPicker(el,i,st,cab){
     const fits=u<=free,afford=S.cash>=c;
     if(q&&!(dv.br+' '+dv.m+' '+dv.cls+' '+m.t).toLowerCase().includes(q))return;
     if(PK.f==='fit'&&!fits)return;if(PK.f==='buy'&&(!fits||!afford||lk))return;
-    const okP=cu.supply-cu.load>=kw*C.pue,okC=cu.cool-cu.kw>=kw,okN=cu.nc-cu.nd>=bw;
+    const okP=cu.supply-cu.load>=kw*cu.pue,okC=cu.cool-cu.kw>=kw,okN=cu.nc-cu.nd>=bw;
     list.push({mi,m,dv,u,c,lk,kw,bw,out,fits,afford,okP,okC,okN,score:(!lk&&fits&&okP&&okC&&okN?out/c:-1)});
   });
   const best=list.reduce((b,x)=>x.score>(b?b.score:0)&&x.afford?x:b,null);
@@ -1376,13 +1395,13 @@ function renderInfra(){
   if(sub==='fac')sm=kv('Salon',HALLS[nb('hall')].join(' x ')+' kare')+kv('Tier',['Yok','I','II','III','IV'][nb('tier')])+kv('Salon sayısı',S.sites.filter(x=>!x.rg).length+' / 5')+kv('Bölge salonları',S.sites.filter(x=>x.rg).length)+kv('Müşteri kapasitesi',custMax());
   if(sub==='reg')sm=kv('Açık bölge',REGS.filter(r=>nb(r.id)).length+' / '+REGS.length)+kv('Gelir bonusu','+%'+Math.round(regSum('rev')*100))+kv('Müşteri slotu','+'+regSum('slots'));
   if(sub==='biz')sm=kv('Organik talep','%'+Math.round(C.orgF*100)+' kapasite')+kv('Satış temsilcisi',nS('sales'));
-  if(S.sites.length>1&&(sub==='pow'||sub==='cool'||sub==='net'))sm=kv('Salon',esc(S.sites[S.cs].n))+sm;
+  if(S.sites.length>1&&(sub==='pow'||sub==='cool'||sub==='net'))sm=kv('Salon',esc(siteT(S.sites[S.cs])))+sm;
   const su=$('#isum');const sh='<div class="sum">'+sm+'</div>';if(su._h!==sh){su.innerHTML=sh;su._h=sh;}
   const rows=BUY.filter(b=>b.g===sub).map(it=>{
     const n=nb(it.id);const maxed=n>=it.max;const lk=it.lock&&it.lock();const c=maxed?0:bcost(it);
     let d=it.d;{const dn=CAT.infra[it.id];if(dn){const dv=CAT.devs[dn];d+=' · '+dv.name+' ('+dv.cls+')';}}
     if(it.id==='hall'&&!maxed)d='Sonraki boyut: '+HALLS[n+1].join(' x ')+' kare.';
-    if(it.id==='site'&&!maxed)d='Ayrı güç, soğutma ve ağ altyapılı yeni salon açar: '+SITEN[n+1]+'.';
+    if(it.id==='site'&&!maxed)d='Bulunduğun şehirde ayrı güç, soğutma ve ağ altyapılı yeni salon açar. Arazi bedeli şehre göre değişir.';
     if(it.id==='tier'&&!maxed)d+=' Sonraki: Tier '+['I','II','III','IV'][n]+'.';
     const bt=maxed?'<span class="tag">Tamam</span>':lk?'<span class="tag">'+esc(lk)+'</span>':'<button class="btn" data-a="buy" data-id="'+it.id+'"'+(S.cash<c?' disabled':'')+'>'+$$(c)+'</button>';
     return {k:it.id,c:'row'+(lk&&!maxed?' lock':'')+(maxed?' done':''),h:'<div class="i"><h4>'+it.n+(it.max>1?' <em>'+n+(it.max<100?'/'+it.max:'')+'</em>':'')+'</h4><p>'+d+'</p></div>'+bt};
@@ -1466,7 +1485,7 @@ let INVS=-1;
 function renderInv(){
   Object.keys(FILL).forEach(k=>delete FILL[k]);Object.keys(TXT).forEach(k=>delete TXT[k]);
   const sites=INVS<0?S.sites:[S.sites[INVS]||S.sites[0]];const kv=(a,b)=>'<div class="k"><span>'+a+'</span><span>'+b+'</span></div>';
-  setH('#invp',S.sites.length>1?'<button data-a="invs" data-i="-1" class="'+(INVS<0?'on':'')+'">Tüm salonlar</button>'+S.sites.map((s,i)=>'<button data-a="invs" data-i="'+i+'" class="'+(INVS===i?'on':'')+'">'+esc(s.n)+'</button>').join(''):'');
+  setH('#invp',S.sites.length>1?'<button data-a="invs" data-i="-1" class="'+(INVS<0?'on':'')+'">Tüm salonlar</button>'+S.sites.map((s,i)=>'<button data-a="invs" data-i="'+i+'" class="'+(INVS===i?'on':'')+'">'+esc(siteT(s))+'</button>').join(''):'');
   $('#invp').hidden=S.sites.length<2;
   const grp={};let nR=0,cap=0,inv=0,kw=0,bw=0,out=0,brk=0,lv=0;
   for(const st of sites){const [c,r]=HALLS[st.b.hall|0];cap+=c*r;
@@ -1487,7 +1506,7 @@ function renderInv(){
   rows.push({k:'h2',c:'sum',h:'<div class="selhd"><h4>Altyapı</h4><span class="muted">satın alınanlar</span></div>'+(irows.length?'':'<p class="muted">Henüz altyapı satın alınmadı.</p>')});
   const brows=[];
   S.sites.forEach((st,si)=>{if(INVS>=0&&INVS!==si)return;st.racks.forEach((rk,i)=>{if(!rk||!rk.br)return;const M=CAT.models[rk.k],m=M.l[rk.m===undefined?M.std:rk.m],dv=CAT.devs[m.d],c=partCost(rk);
-    brows.push({k:'b'+si+'_'+i,c:'row',h:'<div class="i"><h4>'+esc(dv.br+' '+dv.m)+'</h4><p>'+esc(st.n)+' · kare '+(i+1)+' · '+esc(partOf(rk).n)+'<br>Parça bedeli '+$$(c)+'</p></div><button class="btn red" data-a="repi" data-s="'+si+'" data-i="'+i+'"'+(S.cash<c?' disabled':'')+'>Onar<small>'+$$(c)+'</small></button>'});});});
+    brows.push({k:'b'+si+'_'+i,c:'row',h:'<div class="i"><h4>'+esc(dv.br+' '+dv.m)+'</h4><p>'+esc(siteT(st))+' · kare '+(i+1)+' · '+esc(partOf(rk).n)+'<br>Parça bedeli '+$$(c)+'</p></div><button class="btn red" data-a="repi" data-s="'+si+'" data-i="'+i+'"'+(S.cash<c?' disabled':'')+'>Onar<small>'+$$(c)+'</small></button>'});});});
   const hb=[{k:'hb',c:'sum',h:'<div class="selhd"><h4>Arızalı rackler</h4><span class="tag">'+brows.length+'</span>'+(brows.length?'<button class="btn red" data-a="repall" style="min-height:30px;padding:0 10px">Hepsi '+$$(repairTotal())+'</button>':'')+'</div>'+(brows.length?'':'<p class="muted">Arıza yok.</p>')}];
   const prow=[{k:'hp',c:'sum',h:'<div class="selhd"><h4>Yedek parça listesi</h4><span class="muted">fiyatlar rack değerine bağlı</span></div><p class="muted" style="font-size:12px">Parça bedeli rack yatırımının bir kesridir. Yedek parça deposu ve teknisyenler bedeli düşürür. Aşağıdaki aralık sahip olduğun racklere göredir.</p>'}];
   for(const p of CAT.parts.concat([CAT.partx.water,CAT.partx.gen])){
@@ -1516,7 +1535,35 @@ function setTab(id){
 function ipoGain(){return Math.floor(Math.sqrt(S.run/5e6));}
 function modal(h){$('#mbox').innerHTML=h;$('#modal').classList.add('on');}
 function closeModal(){$('#modal').classList.remove('on');}
-function showWelcome(){modal('<h2>Rack İmparatorluğu</h2><p>Küçük bir garajdan dünyanın en büyük veri merkezi şirketine. Önce şirketine bir isim ver.</p><input id="coin" maxlength="24" placeholder="Örn. Garaj Veri Merkezi" autocomplete="off"><div class="btns"><button class="btn" data-a="welcome">Başla</button></div><div class="btns" style="margin-top:6px"><button class="btn ghost" data-a="welskip">Rehberi atla</button></div>');setTimeout(()=>{const i=$('#coin');if(i)i.focus();},50);}
+let PICKC='ist';
+const lv=(v,lo,hi,a,b,c)=>v<=lo?[a,1]:v>=hi?[c,-1]:[b,0];
+function cityTags(c){
+  const el=c.el<=.9?['Ucuz elektrik',1]:c.el>=1.25?['Pahalı elektrik',-1]:['Orta elektrik',0];
+  const cl=c.tb<=-2?['Soğuk iklim',1]:c.tb>=4?['Çok sıcak',-1]:c.tb>=2?['Sıcak iklim',-1]:['Ilıman iklim',0];
+  const ix=c.ixm>=1.3?['Güçlü IX',1]:c.ixm<=.85?['Zayıf IX',-1]:['Orta IX',0];
+  const sb=c.sub>=1.3?['Çok kablo',1]:c.sub<=.85?['Az kablo',-1]:['Orta kablo',0];
+  const ld=c.land<=.8?['Ucuz arazi',1]:c.land>=1.5?['Pahalı arazi',-1]:['Orta arazi',0];
+  const gr=c.gr>=1.3?['Dalgalı şebeke',-1]:c.gr<=.7?['Sağlam şebeke',1]:null;
+  const q=c.quake>=.9?['Deprem riski',-1]:null;
+  return [el,cl,ix,sb,ld,gr,q].filter(Boolean).map(t=>'<span class="cpill '+(t[1]>0?'good':t[1]<0?'bad':'')+'">'+t[0]+'</span>').join('');
+}
+function cityCard(c,act){
+  return '<div class="city'+(act?' on':'')+'" data-a="pickcity" data-id="'+c.id+'"><div class="ch"><b>'+esc(c.n)+'</b><span>'+esc(c.ct)+' · '+esc(c.ix)+'</span></div><div class="cpills">'+cityTags(c)+'</div><p>'+esc(c.fact)+'</p></div>';
+}
+function setHome(id){
+  if(!CITIES.some(c=>c.id===id))return;S.city=id;for(const st of S.sites)if(!st.rg)st.city=id;layoutDirty=true;calc();render(true);
+}
+function showWelcome(){
+  PICKC=S.city||'ist';
+  modal('<h2>Rack İmparatorluğu</h2><p>Küçük bir garajdan dünyanın en büyük veri merkezi şirketine. Şirketine bir isim ver ve ilk şehrini seç. Şehir; elektrik, iklim, internet bağlantısı ve risklerini belirler. Sonra yeni şehirler açabilirsin.</p><input id="coin" maxlength="24" placeholder="Örn. Garaj Veri Merkezi" autocomplete="off"><div class="cities" id="cities">'+CITIES.map(c=>cityCard(c,c.id===PICKC)).join('')+'</div><div class="btns"><button class="btn" data-a="welcome">Başla</button></div><div class="btns" style="margin-top:6px"><button class="btn ghost" data-a="welskip">Rehberi atla</button></div>');
+  setTimeout(()=>{const i=$('#coin');if(i)i.focus();},50);
+}
+function cityInfo(){
+  const st=S.sites[S.cs],c=CITY(st.city);const hs=hallsOf(c.id);
+  const rows=hs.map(h=>{const i=S.sites.indexOf(h);const sc=C.sites[i]||{};return '<div class="hrow"><b>'+esc(h.n)+'</b><span>'+h.cab.filter(Boolean).length+' kabin · '+h.racks.filter(Boolean).length+' cihaz · '+fmt(sc.kw||0)+' kW · ağ '+fmt(sc.up||0)+' Gbps</span></div>';}).join('');
+  const fx=[['Elektrik faturası','x'+c.el.toFixed(2)],['İklim','taban '+(c.tb>0?'+':'')+c.tb+' °C, PUE '+(c.tb>0?'+':'')+(0.02*c.tb).toFixed(2)],['IP transit ve IXP bant genişliği','x'+c.ixm.toFixed(2)],['Karanlık fiber ve denizaltı kablo','x'+c.sub.toFixed(2)],['Salon ve arazi maliyeti','x'+c.land.toFixed(2)],['Şebeke kesintisi ihtimali','x'+c.gr.toFixed(2)],['Deprem ihtimali',c.quake?'x'+c.quake.toFixed(1):'yok']].map(r=>'<div class="hrow"><span>'+r[0]+'</span><b>'+r[1]+'</b></div>').join('');
+  modal('<h2>'+esc(c.n)+' <small>'+esc(c.ct)+'</small></h2><div class="cpills">'+cityTags(c)+'</div><p>'+esc(c.fact)+'</p><p class="muted">Bağlantı: '+esc(c.ix)+(S.city===c.id?' · Ana şehrin':'')+'</p>'+fx+'<h3 class="hh">Salonlar</h3>'+rows+'<div class="btns"><button class="btn" data-a="mx">Kapat</button></div>');
+}
 const COACH=[
  {tab:'floor',sel:'.stage',t:'Salon',d:'Burası veri merkezin. Boş bir kareye dokun ve kabin kur. Kabinin içine cihaz eklersin: kategori seç, modeli seç, tek tıkla ekle. Dolu kabin kare üstünde U kullanımını gösterir.'},
  {tab:'floor',sel:'.tools',t:'Hızlı işlemler',d:'Destek talebi çözerek anında nakit kazanırsın. Overclock 15 saniye geliri 1.5 katına çıkarır. NOC panosu ve Tesis kesiti de burada.'},
@@ -1598,6 +1645,8 @@ function act(a,d,e){
       modal('<h2>Halka arz</h2><p>Şirketi borsaya açarsın. Yeni hisse:</p><div class="big">+'+g+'</div><p>Gelir çarpanı x'+m1.toFixed(1)+' → x'+m2.toFixed(1)+'. Bu koşu sıfırlanır.</p><div class="btns"><button class="btn ghost" data-a="mx">Vazgeç</button><button class="btn vi" data-a="ipogo">Halka arz yap</button></div>');break;}
     case 'ipogo':doIPO();break;
     case 'mx':closeModal();break;
+    case 'pickcity':{PICKC=d.id;document.querySelectorAll('#cities .city').forEach(e=>e.classList.toggle('on',e.dataset.id===PICKC));break;}
+    case 'cityinfo':cityInfo();break;
     case 'exp':{const s=btoa(unescape(encodeURIComponent(ser())));
       modal('<h2>Kaydı dışa aktar</h2><p>Bu metni kopyala ve güvenli bir yere yapıştır.</p><textarea id="ta" readonly>'+s+'</textarea><div class="btns"><button class="btn ghost" data-a="mx">Kapat</button><button class="btn" data-a="cpy">Kopyala</button></div>');break;}
     case 'cpy':{const t=$('#ta');t.select();try{navigator.clipboard.writeText(t.value);toast('Kopyalandı.','good');}catch(x){toast('Metni elle seçip kopyala.');}break;}
@@ -1607,7 +1656,7 @@ function act(a,d,e){
     case 'rstgo':S=fresh();calc();layoutDirty=true;closeModal();setTab('floor');save();showWelcome();break;
     case 'claim':{const g=+d.v;S.cash+=g;S.daily.day=d.day;closeModal();toast('Günlük ödül: +'+$$(g),'gold');beep(800,0.1);break;}
     case 'ok':closeModal();break;
-    case 'welcome':case 'welskip':{const v=($('#coin')?$('#coin').value:'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,24);S.co=v||'Garaj Veri Merkezi';closeModal();S.onb=a==='welskip'?99:1;hud();if(S.onb===1)coachShow();else toast('Hoş geldin, '+S.co+'. Menüden eğitimi istediğin zaman başlatabilirsin.','gold');save();break;}
+    case 'welcome':case 'welskip':{if(S.onb===0&&S.sites.length===1)setHome(PICKC);const v=($('#coin')?$('#coin').value:'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,24);S.co=v||'Garaj Veri Merkezi';closeModal();S.onb=a==='welskip'?99:1;hud();if(S.onb===1)coachShow();else toast('Hoş geldin, '+S.co+'. Menüden eğitimi istediğin zaman başlatabilirsin.','gold');save();break;}
     case 'conext':S.onb++;coachShow();break;
     case 'coback':S.onb=Math.max(1,S.onb-1);coachShow();break;
     case 'coskip':S.onb=99;coachShow();break;
@@ -1667,6 +1716,6 @@ function start(data){
   addEventListener('resize',()=>{layoutDirty=true;});
   window.claude?.hot?.snapshot?.(()=>{S.last=Date.now();S.lastNet=C.net||0;return {save:ser()};});
 }
-if(window.__RACK_TEST)window.__T={get S(){return S},get C(){return C},step,act,calc,genOffer,startEv,render,hud,buyItem,placeDev,buyCab,cabUp,sellCab,upCab,tileAggs,tDevs,cabUsed,devU,devCost,CABS,moveRack,autoUp,upgrade,signOffer,doRes,hire,planPrep,prepInfra,tradePlan,tradeIn,switchSite,genQuests,qClaim,claimable,qProg,cashPerRP,updSeason,get SEAS(){return SEAS},ser,parse,SEASONS,doIPO,checkAch,BUY,renderSel,TYPES};
+if(window.__RACK_TEST)window.__T={get S(){return S},get C(){return C},setHome,CITIES,CITY,evW,step,act,calc,genOffer,startEv,render,hud,buyItem,placeDev,buyCab,cabUp,sellCab,upCab,tileAggs,tDevs,cabUsed,devU,devCost,CABS,moveRack,autoUp,upgrade,signOffer,doRes,hire,planPrep,prepInfra,tradePlan,tradeIn,switchSite,genQuests,qClaim,claimable,qProg,cashPerRP,updSeason,get SEAS(){return SEAS},ser,parse,SEASONS,doIPO,checkAch,BUY,renderSel,TYPES};
 if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data??{});
 })();
