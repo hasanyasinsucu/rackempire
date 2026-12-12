@@ -1,0 +1,45 @@
+const {JSDOM}=require('jsdom');const fs=require('fs');
+const root=require('path').join(__dirname,'..');
+let h=fs.readFileSync(root+'/index.html','utf8');
+h=h.replace('<link rel="stylesheet" href="style.css">','<style>'+fs.readFileSync(root+'/style.css','utf8')+'</style>').replace('<script src="game.js"></script>',()=>'<script>'+fs.readFileSync(root+'/game.js','utf8')+'</script>');
+const legacy=JSON.stringify({v:1,cash:5000,rp:100,rep:50,t:900,run:1e5,total:1e5,shares:0,ipos:0,racks:Array.from({length:60},(_,i)=>i<3?{k:'host',l:5,br:false,inv:300}:null),b:{trafo:3,crac:2,hall:2,tier:1,transit:1,mkt:2},r:{virt:1,aisle:1},st:{tech:1},offers:[{id:'o1',s:'ec',name:'Eski Pazar',nd:2,mult:1.2,sla:.85,fee:100,exp:99999}],cust:[{id:'c1',name:'Eski Oyun',s:'gm',nd:1,mult:1.4,sla:.88,sat:70}],ev:[],ach:{},stats:{clicks:3},temp:25,last:Date.now()-60000,lastNet:10,lastRp:0.1,daily:{day:'2020-1-1',streak:2}});
+const errs=[];let fail=0;const ok=(c,m)=>{if(!c){console.log('ASSERT FAIL:',m);fail=1;}};
+const dom=new JSDOM(h,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/',beforeParse(w){w.__RACK_TEST=true;
+ w.HTMLCanvasElement.prototype.getContext=()=>new Proxy({},{get:(t,k)=>k==='measureText'?()=>({width:5}):()=>{},set:()=>true});
+ w.localStorage.setItem('rack_imparatorlugu_v1',legacy);
+ w.addEventListener('error',e=>errs.push('ERR '+e.message));}});
+const w=dom.window;
+setTimeout(()=>{try{
+ const T=w.__T;let S=T.S;
+ console.log('legacy: sites',S.sites.length,'cs',S.cs,'racks',S.racks.filter(Boolean).length,'trafo(site)',S.sites[0].b.trafo,'hall',S.sites[0].b.hall,'global tier',S.b.tier,'offerK',S.offers[0].k,'custK',S.cust[0].k,'dq',S.dq.list.length);
+ ok(S.sites.length===1&&S.sites[0].b.trafo===3,'eski kayıt göç etmedi');
+ console.log('season',T.SEAS.list.map(s=>s.id).join(','));
+ S.cash=1e12;S.rp=0;
+ // multi-site
+ T.buyItem('site');T.buyItem('site');console.log('sites',T.S.sites.length);ok(T.S.sites.length===3,'site satın alma');
+ T.switchSite(1);S=T.S;console.log('cs',S.cs,'racks alias ok',S.racks===S.sites[1].racks);
+ S.r.virt=1;S.r.asic=1;S.r.san=1;S.r.peer=1;S.r.cdn=1;S.r.gpu=1;S.r.solar=1;
+ const pl=T.planPrep('vps');console.log('prep vps',pl.ok,pl.cost,pl.buys.length);
+ T.prepInfra('vps');
+ for(let i=0;i<4;i++)T.placeRack(i,'vps');
+ T.placeRack(4,'gpu');T.prepInfra('gpu');T.placeRack(5,'gpu');
+ const rk=S.racks[0];for(let i=0;i<3;i++)T.upgrade(0,'10');
+ const tp=T.tradePlan(S.racks[0],'store');console.log('trade',tp.pay.toFixed(0),'lvl',tp.l);T.tradeIn(0,'store');console.log('after trade',S.racks[0].k,S.racks[0].l);
+ // research quick
+ S.rp=1;const before=S.cash;T.doRes('hv',true);console.log('quick research hv',!!S.r.hv,'cashpaid',(before-S.cash).toFixed(0));
+ T.switchSite(0);
+ for(const k of Object.keys(w.__T.TYPES))T.placeRack(5,k);
+ for(let i=0;i<3000;i++){T.step(0.2);if(i%500==0)for(const o of S.offers)T.signOffer(o.id);}
+ for(const k of ['outage','heat','ddos','fire','fail','ransom','vip','audit','grant']){T.startEv(k);}
+ for(let i=0;i<600;i++)T.step(0.2);
+ console.log('C.sites',T.C.sites.map(s=>s.n+':'+s.q.toFixed(2)).join(' '),'net',T.C.net.toFixed(1),'svc',Object.keys(T.C.svc).length);
+ for(const tab of ['floor','infra','res','cust','staff','menu']){w.document.querySelector('#n-'+tab).click();T.render(true);T.hud();}
+ // quests
+ T.genQuests();const q=T.S.dq.list;console.log('quests',q.map(x=>x.id+':'+x.t).join(' '));
+ S.stats.clicks+=999;S.stats.bubbles+=9;S.stats.repairs+=99;S.stats.signed+=9;S.stats.ups+=99;S.stats.res+=9;S.stats.blocked+=9;S.total+=1e12;
+ console.log('claimable',T.claimable());T.S.dq.list.forEach((x,i)=>T.qClaim(i));console.log('claimed',T.S.dq.list.every(x=>x.claimed));
+ // save roundtrip
+ const raw=T.ser();const s2=T.parse(raw);ok(s2.sites.length===3&&s2.racks===s2.sites[s2.cs].racks,'kayıt gidiş-dönüş');console.log('roundtrip sites',s2.sites.length,'racks alias',s2.racks===s2.sites[s2.cs].racks,'hasRacksTop',raw.includes('"racks":[')&&JSON.parse(raw).racks===undefined);
+ T.S.run=1e9;T.doIPO();ok(T.S.shares>0,'halka arz hisse vermedi');console.log('ipo ok',T.S.shares,T.S.sites.length);
+ }catch(e){console.log('EXC',e.stack);fail=1}
+ const bad=errs.length||fail;console.log(errs.join('\n')||'no page errors');console.log(bad?'FAIL':'OK');process.exit(bad?1:0);},600);

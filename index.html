@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rack İmparatorluğu</title>
+<meta name="claude:search" content="Rack İmparatorluğu, tarayıcıda oynanan bir veri merkezi tycoon oyunudur. Rack kurar, güç, soğutma ve ağ altyapısını yönetir, müşteri sözleşmeleri imzalar, Ar-Ge ile yeni teknolojiler açar ve halka arzla yeniden başlarsın. Eğik açılı canlı salon görünümü ve idle ekonomi içerir. Benzer türler: idle oyun, tycoon, simülasyon.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="hud">
+  <div class="r1">
+    <div class="cash"><small>Nakit</small><b id="cash">$0</b></div>
+    <div><small>Net / sn</small><b id="net">+$0</b></div>
+    <button class="ico" id="bSnd" data-a="snd" aria-label="Sesi aç veya kapat">Ses: kapalı</button>
+  </div>
+  <div class="chips">
+    <span class="chip" id="cRp"></span><span class="chip" id="cRk"></span><span class="chip" id="cSh"></span><span class="chip" id="cCp"></span>
+  </div>
+  <div class="gauges">
+    <div class="g"><div class="gl"><span>Güç kW</span><b id="gPv"></b></div><div class="bar"><i id="gPf"></i></div></div>
+    <div class="g"><div class="gl"><span>Isı</span><b id="gHv"></b></div><div class="bar"><i id="gHf"></i></div></div>
+    <div class="g"><div class="gl"><span>Ağ Gbps</span><b id="gNv"></b></div><div class="bar"><i id="gNf"></i></div></div>
+    <div class="g"><div class="gl"><span>Doluluk</span><b id="gUv"></b></div><div class="bar"><i id="gUf"></i></div></div>
+  </div>
+</header>
+<div id="toasts"></div>
+<main id="main">
+  <section class="panel on" id="p-floor">
+    <div class="pills" id="sb1" hidden></div>
+    <div id="seas" class="adv ok" hidden><span id="seast"></span><button class="x" data-a="dis" data-w="seas" aria-label="Kapat">✕</button></div>
+    <div id="adv" class="adv" data-a="advgo"><span id="advt"></span><button class="x" data-a="dis" data-w="adv" aria-label="Kapat">✕</button></div>
+    <div id="tut" class="tut" hidden>
+      <b>Başlangıç rehberi</b>
+      <ol><li>Boş bir kareye dokun, rack kur.</li><li>Müşteriler sekmesinden sözleşme imzala.</li><li>Güç, ısı ve ağ göstergelerini yeşil tut.</li><li>Altın baloncukları kaçırma.</li></ol>
+      <button class="btn ghost" data-a="tutx">Anladım</button>
+    </div>
+    <div id="evs"></div>
+    <div class="stage"><canvas id="cv" aria-label="Veri merkezi salonu"></canvas></div>
+    <div class="tools">
+      <div class="selhd"><h4>Araçlar</h4><span class="muted">hızlı işlemler</span></div>
+      <div class="acts">
+        <button class="btn big" id="bTk" data-a="ticket"></button>
+        <button class="btn alt big" id="bOc" data-a="oc"></button>
+      </div>
+      <div class="acts">
+        <button class="btn ghost" data-a="noc">📊 NOC panosu</button>
+        <button class="btn red" id="bRep" data-a="repall" hidden></button>
+      </div>
+    </div>
+    <div id="sel"></div>
+    <div class="sum drawer" id="noc"><div class="selhd"><h4>NOC panosu</h4><span class="muted">son 3 dakika</span><button class="btn ghost" data-a="nocx" style="min-height:30px;width:32px;padding:0;min-width:0">✕</button></div>
+      <div class="lg"><span style="color:var(--cy)">Net gelir</span><span style="color:var(--am)">Güç yükü</span><span style="color:var(--rd)">Sıcaklık</span></div>
+      <canvas id="nc" aria-label="Canlı izleme grafiği"></canvas>
+      <div class="lg" style="margin-top:8px"><span class="muted">Olay günlüğü</span></div><div id="nlog"></div></div>
+  </section>
+  <section class="panel" id="p-infra"><div class="pills" id="sb2" hidden></div><div class="pills" id="ipills"></div><div id="isum"></div><div id="ilist"></div></section>
+  <section class="panel" id="p-res"><div id="rsum"></div><div id="rlist"></div></section>
+  <section class="panel" id="p-cust"><div id="csum"></div><h3>Gelen teklifler</h3><div id="olist"></div><h3>Aktif müşteriler</h3><div id="clist"></div></section>
+  <section class="panel" id="p-staff"><div id="ssum"></div><div id="slist"></div></section>
+  <section class="panel" id="p-menu"><div id="mq"></div><div id="mi"></div><div id="achl" class="ach"></div><div id="setl"></div></section>
+</main>
+<nav id="nav">
+  <button data-a="tab" data-id="floor" class="on" id="n-floor">Salon</button>
+  <button data-a="tab" data-id="infra" id="n-infra">Altyapı</button>
+  <button data-a="tab" data-id="res" id="n-res">Ar-Ge</button>
+  <button data-a="tab" data-id="cust" id="n-cust">Müşteri</button>
+  <button data-a="tab" data-id="staff" id="n-staff">Kadro</button>
+  <button data-a="tab" data-id="menu" id="n-menu">Menü</button>
+</nav>
+<div id="modal"><div class="mbox" id="mbox"></div></div>
+
+<script src="game.js"></script>
+</body>
+</html>
