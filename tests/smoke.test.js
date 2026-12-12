@@ -88,8 +88,8 @@ setTimeout(()=>{try{
   for(let i=0;i<st.racks.length;i++)if(st.racks[i]&&st.racks[i].k==='cdn')st.racks[i]=null;
   S.cust.push({id:'az',name:'Z',s:'ecom',k:'vps',nd:1e6,mult:1,sla:.5,sat:70});T.calc();
   for(const r of st.racks)if(r&&r.k==='vps')r.l=250;T.calc();
-  const n0=st.racks.filter(Boolean).length;T.autoUp();const n1=st.racks.filter(Boolean).length;ok(n1>n0,'seviye tavanindaki hizmete otomatik rack eklenir '+n0+'->'+n1);
-  S.auto.add=false;T.autoUp();ok(st.racks.filter(Boolean).length===n1,'kapaliyken rack eklenmez');
+  const n0=st.racks.filter(Boolean).length;const e0=T.C.svc.vps.eff;T.autoUp();const n1=st.racks.filter(Boolean).length;ok(n1>n0||T.C.svc.vps.eff>e0*1.01,'asiri talepte otomatik buyume kapasiteyi artirir '+e0.toFixed(1)+'->'+T.C.svc.vps.eff.toFixed(1));
+  S.auto.add=false;const nn=st.racks.filter(Boolean).length;T.autoUp();ok(st.racks.filter(Boolean).length===nn,'kapaliyken rack eklenmez');S.auto.add=true;
   S.cust=S.cust.filter(c=>c.id!=='az');T.calc();}
  // eski kayit gocu ve bolge salonlari
  {const lg=T.parse(legacy);ok(lg.sites[0].cab.filter(Boolean).length===3&&lg.sites[0].racks.every(r=>r.u===12&&r.t<3),'eski rackler 12U kabine tasinir');

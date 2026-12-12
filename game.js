@@ -267,7 +267,7 @@ function fresh(){
   const racks=[];const cab=emptyCabs();cab[0]={u:12,inv:12};
   for(let i=0;i<8;i++)racks.push({k:'host',l:1,br:false,inv:devCost('host',undefined,1),t:0,u:1});
   return {v:2,cash:200,rp:0,rep:0,t:0,run:0,total:0,shares:0,ipos:0,racks,sites:[{n:SITEN[0],racks,cab,b:{},temp:22,lf:0}],cs:0,dq:{day:'',list:[]},b:{},r:{},st:{},offers:[],cust:[],ev:[],ach:{},
-    stats:{clicks:0,bubbles:0,repairs:0,blocked:0,signed:0,sold:0,ups:0,res:0},oc:{until:0,cd:0},auto:{upg:true,sign:true,add:true},tk:{},bf:{maint:0,sprint:0,pen:0},
+    stats:{clicks:0,bubbles:0,repairs:0,blocked:0,signed:0,sold:0,ups:0,res:0},oc:{until:0,cd:0},auto:{upg:true,sign:true,add:true,infra:true},tk:{},bf:{maint:0,sprint:0,pen:0},
     last:Date.now(),daily:{day:'',streak:0},snd:false,temp:22,cp:1,ep:1,nextEv:150,nextOffer:6,nextBubble:60,sel:-1,dsel:-1,tab:'floor',sub:'pow',tut:false,co:'',onb:0,lastNet:0,lastRp:0,techAcc:0};
 }
 function parse(raw){
@@ -531,24 +531,26 @@ function tradeIn(i,k){
   const free=st.cab[rk.t].u-cabUsed(st,rk.t)+rk.u;if(p.u>free){toast('Kabinde yeterli yer yok ('+p.u+'U gerekli).','bad');return;}
   S.cash-=p.pay;st.racks[i]={k,l:p.l,br:false,inv:Math.ceil(rk.inv*0.8+p.pay),t:rk.t,u:p.u};toast('Takas tamam: '+TYPES[k].n+' seviye '+p.l,'good');beep(520,0.08);beep(780,0.1);calc();renderSel();
 }
-function planPrep(k){
-  const T=TYPES[k];const cu=C.sites[S.cs];const N=PREPN;
+function planPrep(k,si){
+  si=si===undefined?S.cs:si;const stp=S.sites[si];const nbx=id=>(PS.has(id)?stp.b:S.b)[id]|0;
+  const T=TYPES[k];const cu=C.sites[si];const N=PREPN;
   const need={pow:Math.max(0,T.kw*C.pue*N-(cu.supply-cu.load)),cool:Math.max(0,T.kw*N-(cu.cool-cu.kw)),net:Math.max(0,T.bw*N-(cu.nc-cu.nd))};
   const V={pow:POWV,cool:COOLV,net:NETV};let cost=0;const buys=[];const added={};
   for(const g of ['pow','cool','net']){
     let d=need[g];let guard=0;
     while(d>0&&guard++<300){
       let best=null,bs=Infinity;
-      for(const it of BUY){if(it.g!==g||!V[g][it.id])continue;const n=nb(it.id)+(added[it.id]||0);if(n>=it.max||(it.lock&&it.lock()))continue;const sc=it.c(n)/V[g][it.id];if(sc<bs){bs=sc;best=it;}}
+      for(const it of BUY){if(it.g!==g||!V[g][it.id])continue;const n=nbx(it.id)+(added[it.id]||0);if(n>=it.max||(it.lock&&it.lock()))continue;const sc=it.c(n)/V[g][it.id];if(sc<bs){bs=sc;best=it;}}
       if(!best)return {ok:false,cost,buys};
-      const n=nb(best.id)+(added[best.id]||0);cost+=Math.ceil(best.c(n));added[best.id]=(added[best.id]||0)+1;buys.push(best.id);d-=V[g][best.id];
+      const n=nbx(best.id)+(added[best.id]||0);cost+=Math.ceil(best.c(n));added[best.id]=(added[best.id]||0)+1;buys.push(best.id);d-=V[g][best.id];
     }
   }
   return {ok:true,cost,buys};
 }
-function prepInfra(k){
-  const pl=planPrep(k);if(!pl.ok||!pl.cost||S.cash<pl.cost)return;
-  S.cash-=pl.cost;for(const id of pl.buys)bset(id);toast('Altyapı hazırlandı: '+pl.buys.length+' parça eklendi.','good');beep(560,0.08);beep(840,0.1);calc();renderSel();
+function prepInfra(k,si){
+  si=si===undefined?S.cs:si;const pl=planPrep(k,si);if(!pl.ok||!pl.cost||S.cash<pl.cost)return 0;
+  const stp=S.sites[si];S.cash-=pl.cost;for(const id of pl.buys){const d=PS.has(id)?stp.b:S.b;d[id]=(d[id]|0)+1;}
+  toast((S.sites.length>1?stp.n+': ':'')+'Altyapı hazırlandı: '+pl.buys.length+' parça eklendi.','good');beep(560,0.08);beep(840,0.1);calc();renderSel();return pl.cost;
 }
 function switchSite(i){
   if(i===S.cs||!S.sites[i])return;S.sites[S.cs].temp=S.temp;S.cs=i;S.racks=S.sites[i].racks;S.temp=S.sites[i].temp;S.sel=-1;S.dsel=-1;MV=-1;layoutDirty=true;calc();render(true);
@@ -707,7 +709,7 @@ function step(dt){
   if(acc.s>=20){acc.s=0;S.ep=clamp(S.ep*Math.exp(rnd(-0.06,0.06)+(1-S.ep)*0.08),0.7,1.6);}
   if(acc.a>=1){
     acc.a=0;
-    if(S.r.auto1&&S.auto.upg)autoUp();
+    if(S.r.auto1&&(S.auto.upg||S.auto.add))autoUp();
     if(S.r.auto2&&S.auto.sign)autoSign();
     if(++acc.z>=30){acc.z=0;updSeason();}
     if(S.dq.day!==today())genQuests();
@@ -715,58 +717,75 @@ function step(dt){
   if(acc.c>=2){acc.c=0;checkAch();}
 }
 const acc={m:0,s:0,a:0,c:0,h:0,z:0};
-function autoUp(){
+function headOK(cu,dk,db){return cu&&cu.supply-cu.load>=dk*C.pue&&(cu.kw+dk)/Math.max(1e-9,cu.cool)<=0.95&&cu.nc-cu.nd>=db;}
+/* bir hizmet türü için en ucuz kapasite artışını (yükseltme / cihaz ekleme) bulur ve uygular; harcananı döndürür */
+function growType(k,budget,n){
+  n=Math.max(1,n|0);const T=TYPES[k];let best=null;const blocked=[];
   for(let si=0;si<S.sites.length;si++){
-    const st=S.sites[si];const upd=new Set();
-    for(let pass=0;pass<6;pass++){
-      const ks=[...new Set(st.racks.filter(r=>r&&!r.br&&r.l<MAXLV).map(r=>r.k))];
-      ks.sort((a,b)=>(TYPES[a].crypto?0:C.svc[a].load)<(TYPES[b].crypto?0:C.svc[b].load)?1:-1);
-      let did=0;
-      for(const k of ks){
-        const cu=C.sites[si];if(!cu)break;
-        const T=TYPES[k];
-        if(!T.crypto){const sv=C.svc[k];if(!sv||sv.load<0.9)continue;}
-        let best=-1,bs=Infinity;
-        for(let i=0;i<st.racks.length;i++){const r=st.racks[i];if(!r||r.k!==k||r.br||r.l>=MAXLV)continue;
-          const c=upCost(r.k,r.l,r.m,r.u);if(c>S.cash*0.4)continue;
-          const g=rOut(r.k,r.l+1,r.m,r.u)-rOut(r.k,r.l,r.m,r.u);if(g<=0)continue;
-          if(c/(g*C.G*0.7)>3600)continue;
-          const dk=rKW(r.k,r.l+1,r.m,r.u)-rKW(r.k,r.l,r.m,r.u),db=rBW(r.k,r.l+1,r.m,r.u)-rBW(r.k,r.l,r.m,r.u);
-          if(cu.supply-cu.load<dk*C.pue||(cu.kw+dk)/Math.max(1e-9,cu.cool)>0.95||cu.nc-cu.nd<db)continue;
-          const sc=c/g;if(sc<bs){bs=sc;best=i;}}
-        if(best<0)continue;
-        const b4=st.racks[best].l;upgrade(best,1,st);calc();if(st.racks[best].l>b4){did++;upd.add(k);}
+    const st=S.sites[si],cu=C.sites[si];if(!cu)continue;
+    if(S.auto.upg)for(let i=0;i<st.racks.length;i++){const r=st.racks[i];if(!r||r.k!==k||r.br||r.l>=MAXLV)continue;
+      const p=upPlan(r,String(n));if(!p.cnt||p.cost>budget)continue;
+      const g=rOut(r.k,p.l,r.m,r.u)-rOut(r.k,r.l,r.m,r.u);if(g<=0)continue;
+      const dk=rKW(r.k,p.l,r.m,r.u)-rKW(r.k,r.l,r.m,r.u),db=rBW(r.k,p.l,r.m,r.u)-rBW(r.k,r.l,r.m,r.u);
+      if(!headOK(cu,dk,db)){if(!blocked.includes(si))blocked.push(si);continue;}
+      const ratio=p.cost/g;if(!best||ratio<best.ratio)best={ratio,a:'up',si,i,c:p.cost,n:p.cnt};}
+    if(S.auto.add&&unlocked(k)&&mm(k).r<=rankIdx()){
+      const u=devU(k),c0=devCost(k,undefined,u),g0=rOut(k,1,undefined,u);
+      if(g0>0&&!headOK(cu,rKW(k,1,undefined,u),rBW(k,1,undefined,u))){if(!blocked.includes(si))blocked.push(si);}
+      else if(g0>0){
+        let tile=-1,ex=0,how='',cap=0;
+        for(let t=0;t<NT&&tile<0;t++)if(st.cab[t]){const f=st.cab[t].u-cabUsed(st,t);if(f>=u){tile=t;cap=Math.floor(f/u);}}
+        if(tile<0){
+          let bc=Infinity;
+          for(let t=0;t<NT;t++){const cb=st.cab[t];if(!cb)continue;const nx=CABS.find(x=>x.u>cb.u&&x.r<=rankIdx());if(!nx||nx.u-cabUsed(st,t)<u)continue;
+            const uc=Math.max(0,Math.ceil(nx.c*C.hw)-Math.floor(cb.inv*0.5));const sc=uc+(st.racks.some(r=>r&&r.t===t&&r.k===k)?0:1e-6*uc+1e-9);
+            if(sc<bc){bc=sc;tile=t;ex=uc;how='grow';cap=Math.floor((nx.u-cabUsed(st,t))/u);}}
+        }
+        if(tile<0){
+          const [hc,hr]=HALLS[(PS.has('hall')?st.b:S.b).hall|0];const cd=CABS.filter(x=>x.r<=rankIdx()&&x.u>=u).sort((a,b)=>a.u-b.u)[0];
+          if(cd){let ix=-1;for(let y=0;y<hr&&ix<0;y++)for(let x=0;x<hc;x++){if(!st.cab[y*MAXC+x]){ix=y*MAXC+x;break;}}
+            if(ix>=0){tile=ix;ex=Math.ceil(cd.c*C.hw);how='new';cap=Math.floor(cd.u/u);}}
+        }
+        if(tile>=0){
+          let q=Math.min(n,cap);q=Math.min(q,Math.floor((budget-ex)/c0));
+          while(q>1&&!headOK(cu,rKW(k,1,undefined,u)*q,rBW(k,1,undefined,u)*q))q--;
+          if(q>=1){const ratio=(c0*q+ex)/(g0*q);if(!best||ratio<best.ratio)best={ratio,a:'add',si,tile,how,c:c0*q+ex,q,ex};}
+        }
       }
-      if(!did)break;
     }
-    if(S.auto.add)autoAdd(si,st,upd);
   }
+  if(!best){
+    if(n>1)return growType(k,budget,1);
+    if(S.auto.infra!==false)for(const si of blocked){const pl=planPrep(k,si);if(pl.ok&&pl.cost>0&&pl.cost<=budget){const sp=prepInfra(k,si);if(sp)return sp;}}
+    return 0;
+  }
+  const st=S.sites[best.si];const before=S.cash;
+  if(best.a==='up'){const b4=st.racks[best.i].l;upgrade(best.i,best.n,st);if(st.racks[best.i].l<=b4)return 0;}
+  else{
+    if(best.how==='grow'){const cb=st.cab[best.tile];const nx=CABS.find(x=>x.u>cb.u&&x.r<=rankIdx());S.cash-=best.ex;cb.u=nx.u;cb.inv=Math.ceil(nx.c*C.hw);toast('Kabin otomatik büyüdü: '+nx.u+'U','good');}
+    else if(best.how==='new'){const cd=CABS.filter(x=>x.r<=rankIdx()&&x.u>=devU(k)).sort((a,b)=>a.u-b.u)[0];const cc=Math.ceil(cd.c*C.hw);S.cash-=cc;st.cab[best.tile]={u:cd.u,inv:cc};toast('Otomatik kabin kuruldu: '+cd.u+'U','good');}
+    const got=placeDev(best.tile,k,undefined,best.q,st);if(!got)return before-S.cash;
+    if(got>0&&best.q>0)toast('Otomatik '+got+' cihaz eklendi: '+TYPES[k].n,'good');
+  }
+  calc();return Math.max(0,before-S.cash);
 }
-function autoAdd(si,st,upd){
-  const [hc,hr]=HALLS[(PS.has('hall')?st.b:S.b).hall|0];let added=0;
-  for(const k of TORDER){
-    if(added>=4)break;const T=TYPES[k];
-    if(T.crypto||upd.has(k)||!unlocked(k))continue;const sv=C.svc[k];if(!sv||sv.load<1)continue;
-    const M=mm(k);if(M.r>rankIdx())continue;const cu=C.sites[si];if(!cu)break;
-    const u=devU(k);const c=devCost(k,undefined,u);if(c>S.cash*0.4)continue;
-    const g=rOut(k,1,undefined,u);if(g<=0||c/(g*C.G*0.7)>3600)continue;
-    const dk=rKW(k,1,undefined,u),db=rBW(k,1,undefined,u);
-    if(cu.supply-cu.load<dk*C.pue||(cu.kw+dk)/Math.max(1e-9,cu.cool)>0.95||cu.nc-cu.nd<db)continue;
-    let tile=-1;for(let t=0;t<NT&&tile<0;t++)if(st.cab[t]&&st.cab[t].u-cabUsed(st,t)>=u)tile=t;
-    if(tile<0){
-      let bt=-1,bc=Infinity,bcd=null;
-      for(let t=0;t<NT;t++){const cb=st.cab[t];if(!cb)continue;const nx=CABS.find(x=>x.u>cb.u&&x.r<=rankIdx());if(!nx||nx.u-cabUsed(st,t)<u)continue;
-        const uc=Math.max(0,Math.ceil(nx.c*C.hw)-Math.floor(cb.inv*0.5));const same=st.racks.some(r=>r&&r.t===t&&r.k===k)?0:1e12;
-        if(same+uc<bc){bc=same+uc;bt=t;bcd=nx;}}
-      if(bt>=0){const uc=Math.max(0,Math.ceil(bcd.c*C.hw)-Math.floor(st.cab[bt].inv*0.5));
-        if(uc+c<=S.cash*0.5){S.cash-=uc;st.cab[bt].u=bcd.u;st.cab[bt].inv=Math.ceil(bcd.c*C.hw);tile=bt;toast('Kabin otomatik büyüdü: '+bcd.u+'U','good');}}
-    }
-    if(tile<0){
-      const cd=CABS.filter(x=>x.r<=rankIdx()&&x.u>=u).sort((a,b)=>a.u-b.u)[0];if(!cd)continue;const cc=Math.ceil(cd.c*C.hw);if(cc+c>S.cash*0.5)continue;
-      let ix=-1;for(let y=0;y<hr&&ix<0;y++)for(let x=0;x<hc;x++){if(!st.cab[y*MAXC+x]){ix=y*MAXC+x;break;}}
-      if(ix<0)continue;S.cash-=cc;st.cab[ix]={u:cd.u,inv:cc};tile=ix;toast('Otomatik kabin kuruldu: '+cd.u+'U','good');
-    }
-    if(placeDev(tile,k,undefined,1,st)){added++;toast('Otomatik cihaz eklendi: '+T.n+' ('+$$(c)+')','good');calc();}
+function autoUp(){
+  if(!S.auto.upg&&!S.auto.add)return;
+  let budget=S.cash*0.4;const thr=Math.max(0.9,(C.orgF||0.5)+0.06);const act=new Set();
+  for(let it=0;it<40&&budget>0;it++){
+    let did=false;
+    const ks=SVCS.filter(k=>{const sv=C.svc[k];if(!sv||!(sv.D>0))return false;return sv.load>thr||(act.has(k)&&sv.load>thr-0.03);})
+      .sort((a,b)=>C.svc[b].load-C.svc[a].load);
+    for(const k of ks){const ld=C.svc[k].load;const nn=ld>2?25:ld>1.5?12:ld>1.2?5:ld>1.05?2:1;const sp=growType(k,budget,nn);if(sp>=0&&C.svc[k]){act.add(k);if(sp>0){budget-=sp;did=true;}}}
+    if(!did)break;
+  }
+  if(S.auto.upg&&budget>0&&!act.size){ // talep karşılanıyorsa kripto madencileri ucuzca büyüt
+    for(let n=0;n<3;n++){let bi=-1,bs=Infinity,bsi=0;
+      S.sites.forEach((st,si)=>{const cu=C.sites[si];st.racks.forEach((r,i)=>{if(!r||!TYPES[r.k].crypto||r.br||r.l>=MAXLV)return;const c=upCost(r.k,r.l,r.m,r.u);if(c>budget)return;
+        const g=rOut(r.k,r.l+1,r.m,r.u)-rOut(r.k,r.l,r.m,r.u);if(g<=0||c/(g*C.G*0.7)>1800)return;
+        if(!headOK(cu,rKW(r.k,r.l+1,r.m,r.u)-rKW(r.k,r.l,r.m,r.u),rBW(r.k,r.l+1,r.m,r.u)-rBW(r.k,r.l,r.m,r.u)))return;
+        if(c/g<bs){bs=c/g;bi=i;bsi=si;}});});
+      if(bi<0)break;const st=S.sites[bsi];const c=upCost(st.racks[bi].k,st.racks[bi].l,st.racks[bi].m,st.racks[bi].u);upgrade(bi,1,st);calc();budget-=c;}
   }
 }
 function autoSign(){
@@ -1425,6 +1444,7 @@ function renderStaff(){
   }
   if(S.r.auto1)rows.push({k:'aup',c:'row',h:'<div class="i"><h4>Otomatik yükseltme</h4><p>Talebi karşılanamayan hizmetlerde, güç, soğutma ve ağ payı yeterliyse her hizmet türünden en verimli racki sırayla yükseltir.</p></div><button class="btn ghost" data-a="tgl" data-id="upg">'+(S.auto.upg?'Açık':'Kapalı')+'</button>'});
   if(S.r.auto1)rows.push({k:'aad',c:'row',h:'<div class="i"><h4>Otomatik rack ekleme</h4><p>Yükseltme yetmeyen ve talebi kapasiteyi aşan hizmetlere cihaz ekler. Kabin doluysa önce büyütür, olmazsa yeni kabin kurar.</p></div><button class="btn ghost" data-a="tgl" data-id="add">'+(S.auto.add?'Açık':'Kapalı')+'</button>'});
+  if(S.r.auto1)rows.push({k:'ain',c:'row',h:'<div class="i"><h4>Otomatik altyapı</h4><p>Güç, soğutma veya ağ payı büyümeyi engelliyorsa gereken altyapıyı (en ucuz seçenekle) kendisi satın alır.</p></div><button class="btn ghost" data-a="tgl" data-id="infra">'+(S.auto.infra!==false?'Açık':'Kapalı')+'</button>'});
   patch($('#slist'),rows);
 }
 function renderMenu(){
