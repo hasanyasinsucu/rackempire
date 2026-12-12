@@ -41,9 +41,10 @@ const SVCS=TORDER.filter(k=>!TYPES[k].crypto);
 const MS=[10,25,50,75,100,150,200,250];const MAXLV=250;
 const LVF=[0,1];for(let l=2;l<=MAXLV+1;l++){const i=l-1;LVF[l]=LVF[l-1]*(i<10?1.15:i<25?1.12:i<50?1.09:i<100?1.07:i<150?1.055:1.05);}
 const msMult=l=>{let m=1;for(const x of MS)if(l>=x)m*=2;return m;};
-const rOut=(k,l)=>TYPES[k].out*l*msMult(l);
-const rKW=(k,l)=>TYPES[k].kw*(1+0.1*(l-1));
-const rBW=(k,l)=>TYPES[k].bw*(1+0.1*(l-1));
+const mm=(k,m)=>{const M=CAT.models[k];return M.l[m===undefined?M.std:m]||M.l[M.std];};
+const rOut=(k,l,m)=>TYPES[k].out*mm(k,m).o*l*msMult(l);
+const rKW=(k,l,m)=>TYPES[k].kw*mm(k,m).p*(1+0.1*(l-1));
+const rBW=(k,l,m)=>TYPES[k].bw*mm(k,m).b*(1+0.1*(l-1));
 
 const RES=[
 ['virt','Sanallaştırma','Bulut VPS rack tipini açar.',8,[]],
@@ -98,12 +99,15 @@ const REGS=[
 ];
 const regDesc=r=>['Tüm gelir +%'+Math.round(r.rev*100),r.slots?'müşteri slotu +'+r.slots:'',r.pue?'PUE -'+r.pue:'',r.elec?'elektrik faturası -%'+Math.round(r.elec*100):''].filter(Boolean).join(', ')+'.';
 const regSum=f=>REGS.reduce((s,r)=>s+(nb(r.id)?(r[f]||0):0),0);
+const SWV={sw1:40,sw2:400,sw3:8000,sw4:100000};
+const DEVKW={sw1:0.14,sw2:0.2,sw3:0.7,sw4:1.5,fw1:0.16,fw2:1.5,lb:0.25,pdu:0.02};
 const BUY=[
 {id:'trafo',g:'pow',n:'Trafo hattı',d:'+40 kW güç kapasitesi',c:gp(400,1.11),max:200},
 {id:'solar',g:'pow',n:'Güneş santrali',d:'+30 kW güç, elektrik faturası -%1',c:gp(3000,1.12),max:30,lock:RQ('solar')},
 {id:'tm',g:'pow',n:'Trafo merkezi',d:'+500 kW güç kapasitesi',c:gp(45000,1.13),max:100,lock:RQ('hv')},
 {id:'yg',g:'pow',n:'Yüksek gerilim hattı',d:'+5 MW güç kapasitesi',c:gp(9e5,1.14),max:100,lock:RQ('hv2')},
 {id:'smr',g:'pow',n:'SMR reaktör',d:'+60 MW güç kapasitesi',c:gp(8e7,1.16),max:50,lock:RQ('smr')},
+{id:'pdu',g:'pow',n:'Akıllı PDU',d:'Priz başına ölçüm, boşa giden elektrik -%1.5',c:gp(1500,1.3),max:6},
 {id:'gen',g:'pow',n:'Dizel jeneratör',d:'Şebeke kesintisinde güç kaybını %15 azaltır.',c:gp(2500,1.35),max:8},
 {id:'ups',g:'pow',n:'UPS ve batarya',d:'Kesinti ve yangın hasarını %12 azaltır.',c:gp(4000,1.35),max:8},
 {id:'crac',g:'cool',n:'Hassas klima',d:'+35 kW soğutma kapasitesi',c:gp(450,1.11),max:200},
@@ -115,6 +119,13 @@ const BUY=[
 {id:'ixp',g:'net',n:'IXP peering',d:'+50 Gbps bant genişliği',c:gp(3e4,1.13),max:100,lock:RQ('peer')},
 {id:'fiber',g:'net',n:'Karanlık fiber',d:'+600 Gbps bant genişliği',c:gp(7e5,1.14),max:100,lock:RQ('fiber')},
 {id:'cable',g:'net',n:'Denizaltı kablo hakkı',d:'+10 Tbps bant genişliği',c:gp(4e7,1.15),max:100,lock:RQ('sub')},
+{id:'sw1',g:'net',n:'Yaprak anahtar 48x10G',d:'+40 Gbps anahtarlama kapasitesi',c:gp(250,1.10),max:60},
+{id:'sw2',g:'net',n:'ToR anahtar 48x25G',d:'+400 Gbps anahtarlama kapasitesi',c:gp(2.5e4,1.12),max:60,lock:RQ('peer')},
+{id:'sw3',g:'net',n:'Omurga anahtar 32x400G',d:'+8 Tbps anahtarlama kapasitesi',c:gp(6e5,1.13),max:60,lock:RQ('fiber')},
+{id:'sw4',g:'net',n:'Çekirdek anahtar 64x800G',d:'+100 Tbps anahtarlama kapasitesi',c:gp(2e7,1.14),max:60,lock:RQ('sub')},
+{id:'fw1',g:'net',n:'Güvenlik duvarı 24 Gbps',d:'DDoS yükü 3 kat yerine 2.2 kat',c:gp(8000,1.35),max:1,lock:()=>rankIdx()>=1?null:'İtibar: '+RANKS[1]},
+{id:'fw2',g:'net',n:'Çekirdek güvenlik duvarı 1.4 Tbps',d:'DDoS yükü 1.6 kat. Önce 24 Gbps model gerekir.',c:gp(4e5,1.4),max:1,lock:()=>!nb('fw1')?'Önce 24 Gbps model':rankIdx()>=3?null:'İtibar: '+RANKS[3]},
+{id:'lb',g:'net',n:'Yük dengeleyici',d:'Ağ talebi -%4 (en çok %20)',c:gp(2e4,1.3),max:5,lock:RQ('peer')},
 {id:'fsm',g:'fire',n:'Duman algılama (VESDA)',d:'Yangında müdahale süresi +10 sn.',c:()=>2e5,max:1,lock:()=>rankIdx()>=1?null:'İtibar: '+RANKS[1]},
 {id:'fsp',g:'fire',n:'Sprinkler hattı',d:'Yangını %55 ihtimalle kendiliğinden söndürür. %30 su hasarı riski.',c:()=>2e6,max:1,lock:()=>!nb('fsm')?'Önce duman algılama':rankIdx()>=2?null:'İtibar: '+RANKS[2]},
 {id:'fgas',g:'fire',n:'Gazlı söndürme',d:'Yangını %92 ihtimalle hasarsız söndürür.',c:()=>3e7,max:1,lock:()=>!nb('fsp')?'Önce sprinkler hattı':rankIdx()>=3?null:'İtibar: '+RANKS[3]},
@@ -246,7 +257,7 @@ const KEY='rack_imparatorlugu_v1';
 let S,C={G:1,hw:1,load:0,cap:0};
 function fresh(){
   const racks=new Array(MAXC*MAXR).fill(null);racks[0]={k:'host',l:1,br:false,inv:40};
-  return {v:1,cash:200,rp:0,rep:0,t:0,run:0,total:0,shares:0,ipos:0,racks,sites:[{n:SITEN[0],racks,b:{},temp:22}],cs:0,dq:{day:'',list:[]},b:{},r:{},st:{},offers:[],cust:[],ev:[],ach:{},
+  return {v:1,cash:200,rp:0,rep:0,t:0,run:0,total:0,shares:0,ipos:0,racks,sites:[{n:SITEN[0],racks,b:{},temp:22,lf:0}],cs:0,dq:{day:'',list:[]},b:{},r:{},st:{},offers:[],cust:[],ev:[],ach:{},
     stats:{clicks:0,bubbles:0,repairs:0,blocked:0,signed:0,sold:0,ups:0,res:0},oc:{until:0,cd:0},auto:{upg:true,sign:true},tk:{},bf:{maint:0,sprint:0,pen:0},
     last:Date.now(),daily:{day:'',streak:0},snd:false,temp:22,cp:1,ep:1,nextEv:150,nextOffer:6,nextBubble:60,sel:-1,tab:'floor',sub:'pow',tut:true,lastNet:0,lastRp:0,techAcc:0};
 }
@@ -280,7 +291,7 @@ const achCount=()=>Object.keys(S.ach).length;
 const evA=k=>S.ev.find(e=>e.k===k);
 const custMax=()=>4+2*S.sites.reduce((s,t)=>s+(t.b.hall|0),0)+2*nb('tier')+regSum('slots');
 const rpRate=()=>(0.1+0.25*nS('eng')+(C.rpRack||0))*(S.r.rp1?2:1)*(S.r.rp2?2.5:1)*(1+0.1*rankIdx())*(S.t<S.bf.sprint?3:1);
-const upCost=(k,l)=>Math.ceil(TYPES[k].cost*0.7*LVF[l]*C.hw);
+const upCost=(k,l,m)=>Math.ceil(TYPES[k].cost*mm(k,m).c*0.7*LVF[l]*C.hw);
 const unlocked=k=>!TYPES[k].req||S.r[TYPES[k].req];
 
 /* ===================== HESAP ===================== */
@@ -302,11 +313,12 @@ function calc(){
     let skw=0,sbw=0,smine=0,sbr=0,scap=0;const sc={};
     for(const r of st.racks){
       if(!r)continue;if(r.br){sbr++;continue;}
-      const o=rOut(r.k,r.l);
+      const o=rOut(r.k,r.l,r.m);
       if(TYPES[r.k].crypto)smine+=o;else{sc[r.k]=(sc[r.k]||0)+o*G;scap+=o*G;}
-      skw+=rKW(r.k,r.l);sbw+=rBW(r.k,r.l);
+      skw+=rKW(r.k,r.l,r.m);sbw+=rBW(r.k,r.l,r.m);
       if(r.k==='gpu')rpRack+=0.02*r.l;else if(r.k==='hpc')rpRack+=0.08*r.l;else if(r.k==='qnt')rpRack+=0.3*r.l;
     }
+    for(const k in DEVKW)skw+=DEVKW[k]*(st.b[k]|0);
     if(oc)skw*=1.4;
     let supply=10;for(const k in POWV)supply+=POWV[k]*(st.b[k]|0);
     const ou=S.ev.find(e=>e.k==='outage'&&e.sid===si);if(ou)supply*=1-ou.sev;
@@ -314,16 +326,20 @@ function calc(){
     let cool=8;for(const k in COOLV)cool+=COOLV[k]*(st.b[k]|0);
     if(S.ev.some(e=>e.k==='heat'&&e.sid===si))cool*=0.75;
     const heatR=cool>0?skw/cool:9;const t=st.temp;const hThr=t<=30?1:Math.max(0.25,1-(t-30)/20);
-    let nc=2;for(const k in NETV)nc+=NETV[k]*(st.b[k]|0);
-    if(S.ev.some(e=>e.k==='cut'&&e.sid===si))nc*=0.5;
-    const nd=sbw*(S.ev.some(e=>e.k==='ddos'&&e.sid===si)?3:1);
+    let up=2;for(const k in NETV)up+=NETV[k]*(st.b[k]|0);
+    if(st.lf===undefined)st.lf=up;
+    let fab=12+st.lf;for(const k in SWV)fab+=SWV[k]*(st.b[k]|0);
+    if(S.ev.some(e=>e.k==='cut'&&e.sid===si))up*=0.5;
+    const nc=Math.min(up,fab);
+    const ddf=(st.b.fw2|0)?1.6:(st.b.fw1|0)?2.2:3;
+    const nd=sbw*(1-0.04*Math.min(5,st.b.lb|0))*(S.ev.some(e=>e.k==='ddos'&&e.sid===si)?ddf:1);
     const nThr=nd>0?Math.min(1,nc/nd):1;
     const q=Math.min(pThr,hThr,nThr);
     for(const k in sc){svc[k].cap+=sc[k];svc[k].eff+=sc[k]*q;}
     mineRev+=smine*G*cpE*q;
-    elec+=skw*pue*epE*0.15*(1-Math.min(0.3,0.01*(st.b.solar|0)))*(1-regSum('elec'));
+    elec+=skw*pue*epE*0.15*(1-Math.min(0.3,0.01*(st.b.solar|0)))*(1-0.015*Math.min(6,st.b.pdu|0))*(1-regSum('elec'));
     wq+=q*(scap+1e-9);wcap+=scap+1e-9;kwT+=skw;loadT+=sload;broken+=sbr;
-    SC.push({n:st.n,supply,load:sload,kw:skw,cool,heatR,temp:t,hThr,pThr,nc,nd,nThr,q,broken:sbr});
+    SC.push({n:st.n,supply,load:sload,kw:skw,cool,heatR,temp:t,hThr,pThr,nc,up,fab,nd,nThr,q,broken:sbr});
   });
   const q=wcap>1e-6?wq/wcap:1;
   for(const c of S.cust){const s=svc[c.k];if(s){const d=c.nd*G;s.d+=d;s.dr+=d*c.mult;}}
@@ -361,7 +377,7 @@ function buyItem(id){
   if(nb(id)>=it.max)return;if(it.lock&&it.lock())return;
   const c=bcost(it);if(S.cash<c)return;
   S.cash-=c;bset(id);beep(560,0.08);beep(840,0.1);
-  if(id==='site'){S.sites.push({n:SITEN[S.sites.length]||('Salon '+(S.sites.length+1)),racks:new Array(MAXC*MAXR).fill(null),b:{},temp:22});toast('Yeni salon açıldı: '+S.sites[S.sites.length-1].n+'. Üstteki salon sekmesinden geçiş yap.','gold');}
+  if(id==='site'){S.sites.push({n:SITEN[S.sites.length]||('Salon '+(S.sites.length+1)),racks:new Array(MAXC*MAXR).fill(null),b:{},temp:22,lf:0});toast('Yeni salon açıldı: '+S.sites[S.sites.length-1].n+'. Üstteki salon sekmesinden geçiş yap.','gold');}
   if(id==='hall'){layoutDirty=true;toast('Salon büyüdü: '+HALLS[nb('hall')].join(' x ')+' kare','good');}
   if(id==='tier')toast('Tier '+['','I','II','III','IV'][nb('tier')]+' sertifikası alındı.','gold');
   calc();render(true);
@@ -379,14 +395,14 @@ function doRes(id,quick){
   else return;
   S.r[id]=1;S.stats.res++;toast('Araştırma tamam: '+r.n,'good');beep(700,0.1);beep(1000,0.12);calc();render(true);
 }
-function placeRack(i,k){
-  if(S.racks[i]||!unlocked(k))return;const c=Math.ceil(TYPES[k].cost*C.hw);if(S.cash<c)return;
-  S.cash-=c;S.racks[i]={k,l:1,br:false,inv:c};beep(480,0.07);beep(720,0.09);calc();renderSel();
+function placeRack(i,k,m){
+  if(S.racks[i]||!unlocked(k))return;const M=mm(k,m);if(M.r>rankIdx())return;const c=Math.ceil(TYPES[k].cost*M.c*C.hw);if(S.cash<c)return;
+  S.cash-=c;S.racks[i]={k,l:1,br:false,inv:c};if(m!==undefined&&m!==CAT.models[k].std)S.racks[i].m=m;beep(480,0.07);beep(720,0.09);calc();renderSel();
 }
 function upPlan(rk,n){
   let l=rk.l,cost=0,cnt=0;const lim=n==='max'?999:+n;
-  while(cnt<lim&&l<MAXLV){const c=upCost(rk.k,l);if(n==='max'&&cost+c>S.cash)break;cost+=c;l++;cnt++;}
-  if(n==='max'&&cnt===0&&rk.l<MAXLV){cost=upCost(rk.k,rk.l);cnt=1;l=rk.l+1;}
+  while(cnt<lim&&l<MAXLV){const c=upCost(rk.k,l,rk.m);if(n==='max'&&cost+c>S.cash)break;cost+=c;l++;cnt++;}
+  if(n==='max'&&cnt===0&&rk.l<MAXLV){cost=upCost(rk.k,rk.l,rk.m);cnt=1;l=rk.l+1;}
   return {cnt,cost,l};
 }
 function upgrade(i,n,st){
@@ -606,7 +622,7 @@ function step(dt){
   let failed=0;
   for(const st of S.sites){
     const pf=0.0005*dt*(1+Math.max(0,st.temp-36)*0.4)*Math.pow(0.93,nS('tech'))*(S.t<S.bf.maint?0.2:1)*(C.oc?3:1)*(1-0.15*nb('tier'));
-    for(const r of st.racks){if(r&&!r.br&&Math.random()<pf){r.br=true;failed++;}}
+    for(const r of st.racks){if(r&&!r.br&&Math.random()<pf*mm(r.k,r.m).f){r.br=true;failed++;}}
   }
   if(failed){toast('Rack arızalandı. Dokunarak onar.','bad');}
   if(nS('tech')&&C.broken){S.techAcc+=dt*nS('tech')/6;while(S.techAcc>=1){S.techAcc-=1;let fixed=false;for(const st of S.sites){const b=st.racks.findIndex(r=>r&&r.br);if(b>=0){st.racks[b].br=false;S.stats.repairs++;fixed=true;break;}}if(!fixed){S.techAcc=0;break;}}}
@@ -632,7 +648,7 @@ function autoUp(){
       const sc=C.sites[si];if(!sc||sc.pThr<1||sc.heatR>0.95||sc.nThr<1)break;
       let best=-1,bs=Infinity;
       for(let i=0;i<st.racks.length;i++){const r=st.racks[i];if(!r||r.br||r.l>=MAXLV)continue;
-        const c=upCost(r.k,r.l),g=rOut(r.k,r.l+1)-rOut(r.k,r.l);const s2=c/g;if(s2<bs&&c<=S.cash*0.25&&c/(g*C.G*0.7)<=900){bs=s2;best=i;}}
+        const c=upCost(r.k,r.l,r.m),g=rOut(r.k,r.l+1,r.m)-rOut(r.k,r.l,r.m);const s2=c/g;if(s2<bs&&c<=S.cash*0.25&&c/(g*C.G*0.7)<=900){bs=s2;best=i;}}
       if(best<0)break;upgrade(best,1,st);calc();
     }
   }
@@ -688,6 +704,7 @@ function drawRack(c,r,rk,i,t,heat){
   const sh=S.temp>34?clamp((S.temp-34)/16,0,0.55):0;
   if(sh>0){rr(x0,y0,bw,bh,6);cx.fillStyle='rgba(255,70,40,'+sh.toFixed(2)+')';cx.fill();}
   if(C.oc){rr(x0,y0,bw,bh,6);cx.fillStyle='rgba(85,214,230,'+(0.2+0.12*Math.sin(t*8)).toFixed(2)+')';cx.fill();}
+  if(L.tw>=70){const dv=CAT.devs[mm(rk.k,rk.m).d];const f2=Math.max(7,Math.round(L.tw*0.095));cx.font='600 '+f2+'px IBM Plex Mono,monospace';cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle='rgba(200,220,240,.62)';cx.fillText(dv.m.split(' ')[0],sx,y0+bh*0.105);}
   const fs=Math.max(10,Math.round(L.tw*0.2));cx.font='700 '+fs+'px IBM Plex Mono,monospace';cx.textAlign='center';cx.textBaseline='middle';
   const txt=String(rk.l),pw=cx.measureText(txt).width+10,py=y0+bh*0.84,ph2=fs*1.25;
   const ms=MS.filter(m=>rk.l>=m).length;const bc=ms>=5?'#ffb84a':ms>=3?'#8fe3a8':ms>=1?'#6fc3ff':'#4a6078';
@@ -740,7 +757,7 @@ const PAL={net:['#4de0c8','#e6d35a','#ffb84a','#ff6a5e'],pow:['#ffd35a','#ffb03c
 const ucol=(k,u)=>{const p=PAL[k]||PAL.net;return u>1?p[3]:u>0.85?p[2]:u>0.6?p[1]:p[0];};
 function siteInfo(){
   const cu=C.sites[S.cs]||{nc:1,nd:0,supply:1,load:0,kw:0,cool:1,heatR:0,temp:22};const st=S.sites[S.cs];
-  const rows=[];for(let r=0;r<L.rows;r++){let kw=0,bw=0,n=0;for(let c=0;c<L.cols;c++){const rk=st.racks[r*MAXC+c];if(rk){n++;if(!rk.br){kw+=rKW(rk.k,rk.l);bw+=rBW(rk.k,rk.l);}}}rows.push({kw,bw,n});}
+  const rows=[];for(let r=0;r<L.rows;r++){let kw=0,bw=0,n=0;for(let c=0;c<L.cols;c++){const rk=st.racks[r*MAXC+c];if(rk){n++;if(!rk.br){kw+=rKW(rk.k,rk.l,rk.m);bw+=rBW(rk.k,rk.l,rk.m);}}}rows.push({kw,bw,n});}
   return {cu,st,rows,act:Math.max(1,rows.filter(r=>r.n).length)};
 }
 function fireProt(st){const g=st.b.fgas|0,s=st.b.fsp|0,m=st.b.fsm|0;return {m,s,g,p:secLv()>=5?1:g?0.92:s?0.55:0};}
@@ -785,7 +802,7 @@ function ovNet(t){
   const parts=[['transit','Transit'],['ixp','IXP'],['fiber','Fiber'],['cable','Kablo']].filter(p=>st.b[p[0]]).map(p=>p[1]+' ×'+st.b[p[0]]);
   drawBand('GİRİŞ ODASI'+(ddos?' · DDoS!':cut?' · FİBER KESİK':''),fmtU(cu.nd,'G')+' / '+fmtU(cu.nc,'G'),u,col,parts.length?parts.join(' · '):'Hat yok');
   const rowU=rows.map(r=>r.bw/Math.max(1e-9,cu.nc/act));
-  drawFeed('net',t,u,rowU,{rows,f:rk=>rBW(rk.k,rk.l).toFixed(rBW(rk.k,rk.l)<10?2:1)+'G'},{cut,pk:ddos?'#ff6a5e':'#e8fffb',col});
+  drawFeed('net',t,u,rowU,{rows,f:rk=>rBW(rk.k,rk.l,rk.m).toFixed(rBW(rk.k,rk.l,rk.m)<10?2:1)+'G'},{cut,pk:ddos?'#ff6a5e':'#e8fffb',col});
 }
 function ovPow(t){
   const {cu,st,rows,act}=siteInfo();const u=cu.supply>0?cu.load/cu.supply:0;
@@ -794,7 +811,7 @@ function ovPow(t){
   drawBand('ELEKTRİK PANOSU'+(out?' · KESİNTİ':''),fmtU(cu.load,'kW')+' / '+fmtU(cu.supply,'kW'),u,col,parts.join(' · '));
   const pue=cu.kw>0?cu.load/cu.kw:1;const rowU=rows.map(r=>r.kw*pue/Math.max(1e-9,cu.supply/act));
   cx.save();if(out)cx.globalAlpha=0.35+0.5*Math.abs(Math.sin(t*9));
-  drawFeed('pow',t,u,rowU,{rows,f:rk=>fmtU(rKW(rk.k,rk.l),'kW').replace(' kW','kW')},{pk:'#fff6c8',col});cx.restore();
+  drawFeed('pow',t,u,rowU,{rows,f:rk=>fmtU(rKW(rk.k,rk.l,rk.m),'kW').replace(' kW','kW')},{pk:'#fff6c8',col});cx.restore();
 }
 function ovCool(t){
   const {cu,st,rows}=siteInfo();const u=cu.cool>0?cu.kw/cu.cool:0;
@@ -805,13 +822,13 @@ function ovCool(t){
   const fx=L.W-26,fy=4+(L.band-8)*0.36,ang=t*(2+clamp(u,0,1.5)*8);
   cx.save();cx.translate(fx-110,fy);cx.rotate(ang);cx.fillStyle=col;for(let i=0;i<3;i++){cx.rotate(2.094);cx.beginPath();cx.ellipse(0,-5,2.4,5,0,0,6.283);cx.fill();}cx.restore();
   let mx=1e-9;for(const r of rows)mx=Math.max(mx,r.kw);
-  const maxK=(()=>{let m=1e-9;for(const rk of st.racks)if(rk&&!rk.br)m=Math.max(m,rKW(rk.k,rk.l));return m;})();
+  const maxK=(()=>{let m=1e-9;for(const rk of st.racks)if(rk&&!rk.br)m=Math.max(m,rKW(rk.k,rk.l,rk.m));return m;})();
   for(let r=0;r<L.rows;r++)for(let c=0;c<L.cols;c++){
     const rk=S.racks[r*MAXC+c];const [sx,sy]=pos(c,r),s=L.tw-3;rr(sx-s/2,sy-s/2,s,s,5);
     if(!rk){cx.fillStyle='rgba(80,170,255,.10)';cx.fill();continue;}
-    const hn=rk.br?0.05:rKW(rk.k,rk.l)/maxK;const a=0.12+0.55*hn*(0.45+0.55*clamp(u,0,1.2));
+    const hn=rk.br?0.05:rKW(rk.k,rk.l,rk.m)/maxK;const a=0.12+0.55*hn*(0.45+0.55*clamp(u,0,1.2));
     cx.fillStyle='rgba(255,'+Math.round(150-90*hn)+',60,'+a.toFixed(2)+')';cx.fill();
-    if(!rk.br)pill(rKW(rk.k,rk.l).toFixed(rKW(rk.k,rk.l)<10?1:0)+'kW',sx,sy+L.th*0.22,'#ffd9b0');
+    if(!rk.br)pill(rKW(rk.k,rk.l,rk.m).toFixed(rKW(rk.k,rk.l,rk.m)<10?1:0)+'kW',sx,sy+L.th*0.22,'#ffd9b0');
   }
   const xs=pos(0,0)[0]-L.tw/2+3,xe=pos(L.cols-1,0)[0]+L.tw/2-3;
   for(let r=0;r<L.rows;r++){const y0=L.oy+r*L.th-L.th/2;
@@ -988,7 +1005,7 @@ function advisor(){
     const s=C.sites[si];const nm=C.sites.length>1?s.n+': ':'';
     if(s.pThr<0.98)return ['bad',nm+'Güç yetersiz: üretim %'+Math.round(s.pThr*100)+'. Altyapı sekmesinden güç ekle.','infra','pow',si];
     if(s.temp>33||s.heatR>1)return ['bad',nm+'Isı '+s.temp.toFixed(0)+' °C. Soğutma kapasitesi ekle yoksa üretim düşer.','infra','cool',si];
-    if(s.nThr<0.98)return ['bad',nm+'Ağ dar boğazda: üretim %'+Math.round(s.nThr*100)+'. Bant genişliği ekle.','infra','net',si];
+    if(s.nThr<0.98)return ['bad',nm+(s.fab<s.up?'Anahtar kapasitesi yetersiz ('+fmt(s.fab)+' Gbps). Ağ sekmesinden switch ekle.':'Ağ dar boğazda: üretim %'+Math.round(s.nThr*100)+'. Bant genişliği ekle.'),'infra','net',si];
   }
   if(C.broken>0)return ['warn',C.broken+' rack arızalı. Kırmızı racklere dokun veya teknisyen tut.','floor'];
   if(C.cost>C.gross&&C.gross>0)return ['warn','Giderler gelirden yüksek. Elektrik ve maaşlara dikkat et.','floor'];
@@ -1002,6 +1019,7 @@ function advisor(){
   return ['ok','Sistem sağlıklı (kalite %'+th+'). Yükselt, genişlet, büyü.','floor'];
 }
 let advGo=['floor'];
+let PICK=null,PICKS=-2,CATSEL='srv';
 function renderSites(){
   const multi=S.sites.length>1;
   const hh=multi?S.sites.map((st,i)=>{const sc=C.sites[i];const bad=sc&&(sc.pThr<0.98||sc.heatR>1||sc.nThr<0.98||sc.broken>0);return '<button data-a="site" data-i="'+i+'" class="'+(i===S.cs?'on':'')+'">'+esc(st.n)+(bad?' !':'')+'</button>';}).join(''):'';
@@ -1069,8 +1087,23 @@ const svcHint=rk=>{const T=TYPES[rk.k];if(T.crypto)return '<p class="muted" styl
 function renderSel(){
   const el=$('#sel');const i=S.sel;el.classList.toggle('pin',i>=0);document.body.classList.toggle('selOpen',i>=0);el.classList.toggle('r',i>=0&&SIDE==='r');el.classList.toggle('l',i>=0&&SIDE==='l');if(i>=0)el.style.top=($('#hud').offsetHeight+8)+'px';else el.style.top='';
   Object.keys(FILL).forEach(k=>delete FILL[k]);Object.keys(TXT).forEach(k=>delete TXT[k]);
-  if(i<0){el.textContent='';return;}
+  if(i<0){el.textContent='';PICK=null;PICKS=-2;return;}
+  if(PICKS!==i){PICK=null;PICKS=i;}
   const rk=S.racks[i];
+  if(!rk&&PICK){
+    const T=TYPES[PICK],M=CAT.models[PICK];const cu=C.sites[S.cs];
+    const rows=[{k:'h',c:'sum',h:'<div class="selhd"><h4>'+T.n+'</h4><span class="muted">Model seç</span><button class="btn ghost" data-a="mback" style="min-height:30px;padding:0 10px">Geri</button></div>'}];
+    M.l.forEach((m,mi)=>{
+      const dv=CAT.devs[m.d];const c=Math.ceil(T.cost*m.c*C.hw);const lk=m.r>rankIdx();
+      const kw=T.kw*m.p,bw=T.bw*m.b,out=T.out*m.o*C.G;
+      const okP=cu.supply-cu.load>=kw*C.pue,okC=cu.cool-cu.kw>=kw,okN=cu.nc-cu.nd>=bw;
+      const ok=v=>v?'<b class="okc">✓</b>':'<b class="nok">✗</b>';
+      const sub='<b>'+m.t+'</b>'+(mi===M.std?' · standart':'')+' · '+esc(dv.cls)+'<br>'+dv.u+'U · '+dv.w+' W · garanti '+dv.wy+' yıl · arıza %'+(dv.afr*m.f).toFixed(1)+'<br>Üretim '+$$(out)+'/sn · '+fmt(kw)+' kW · '+fmt(bw)+' Gbps<br>Güç '+ok(okP)+' Soğutma '+ok(okC)+' Ağ '+ok(okN);
+      const btn=lk?'<span class="tag">İtibar: '+RANKS[m.r]+'</span>':'<button class="btn" data-a="place" data-i="'+i+'" data-k="'+PICK+'" data-m="'+mi+'"'+(S.cash<c?' disabled':'')+'>'+$$(c)+'</button>';
+      rows.push({k:'m'+mi,c:'row'+(lk?' lock':''),h:'<div class="i"><h4>'+esc(dv.br+' '+dv.m)+'</h4><p>'+sub+'</p></div>'+btn});
+    });
+    patch(el,rows);return;
+  }
   if(!rk){
     const rows=[{k:'h',c:'sum',h:'<div class="selhd"><h4>Boş kare</h4><span class="muted">Rack seç</span><button class="btn ghost" data-a="desel" style="min-height:30px;padding:0 10px">✕</button></div>'}];
     const cu=C.sites[S.cs];
@@ -1084,20 +1117,22 @@ function renderSel(){
         sub='Üretim '+$$(T.out*C.G)+'/sn · '+T.kw+' kW · '+T.bw+' Gbps · verim '+$$(T.out*C.G/T.kw)+'/kW'+(T.crypto?' · talep gerekmez':'')+'<br>Güç '+m(okP)+' Soğutma '+m(okC)+' Ağ '+m(okN);
         let pb='';
         if(!(okP&&okC&&okN)){const pl=planPrep(k);if(pl.ok)pb='<button class="btn alt" data-a="prep" data-k="'+k+'"'+(S.cash<pl.cost?' disabled':'')+'>Hazırla<small>'+$$(pl.cost)+'</small></button>';}
-        btn='<div class="col"><button class="btn" data-a="place" data-i="'+i+'" data-k="'+k+'"'+(S.cash<c?' disabled':'')+'>'+$$(c)+'</button>'+pb+'</div>';
+        btn='<div class="col"><button class="btn" data-a="place" data-i="'+i+'" data-k="'+k+'"'+(S.cash<c?' disabled':'')+'>'+$$(c)+'</button><button class="btn ghost" data-a="models" data-k="'+k+'">Modeller ('+CAT.models[k].l.length+')</button>'+pb+'</div>';
       }
       rows.push({k:'b'+k,c:'row'+(lk?' lock':''),h:'<div class="i"><h4>'+T.n+'</h4><p>'+sub+'</p></div>'+btn});
     }
     patch(el,rows);return;
   }
-  const T=TYPES[rk.k];const out=rOut(rk.k,rk.l)*C.G;
+  const T=TYPES[rk.k];const out=rOut(rk.k,rk.l,rk.m)*C.G;
   const rows=[{k:'h',c:'sum',h:'<div class="selhd"><h4>'+T.n+'</h4><span class="tag">Seviye '+rk.l+(rk.br?' · ARIZALI':'')+'</span><button class="btn ghost" data-a="desel" style="min-height:30px;padding:0 10px">✕</button></div>'
-    +'<div class="stats"><div><small>Üretim</small>'+$$(out)+'/sn</div><div><small>Güç</small>'+fmt(rKW(rk.k,rk.l))+' kW</div><div><small>Ağ</small>'+fmt(rBW(rk.k,rk.l))+' Gb</div></div>'+svcHint(rk)}];
+    +'<div class="stats"><div><small>Üretim</small>'+$$(out)+'/sn</div><div><small>Güç</small>'+fmt(rKW(rk.k,rk.l,rk.m))+' kW</div><div><small>Ağ</small>'+fmt(rBW(rk.k,rk.l,rk.m))+' Gb</div></div>'+svcHint(rk)}];
+  {const M=mm(rk.k,rk.m),dv=CAT.devs[CAT.models[rk.k].l.indexOf(M)>=0?M.d:CAT.models[rk.k].l[CAT.models[rk.k].std].d];
+   rows.push({k:'ds',c:'sum',h:'<div class="selhd"><h4>'+esc(dv.br+' '+dv.m)+'</h4><span class="tag">'+M.t+'</span></div><p class="muted" style="margin-top:4px">'+esc(dv.cls)+'<br>'+esc(dv.sp)+'<br>'+dv.u+'U · tipik '+dv.w+' W · azami '+dv.wx+' W · garanti '+dv.wy+' yıl · yıllık arıza %'+(dv.afr*M.f).toFixed(1)+'</p>'});}
   if(rk.br)rows.push({k:'r',c:'row',h:'<div class="i"><h4>Rack arızalı</h4><p>Onarılana kadar üretmez.</p></div><button class="btn red" data-a="rep" data-i="'+i+'">Onar</button>'});
   if(rk.l<MAXLV){
-    const bt=['1','10','max'].map(n=>{const p=upPlan(rk,n);const g=(rOut(rk.k,p.l)-rOut(rk.k,rk.l))*C.G;
+    const bt=['1','10','max'].map(n=>{const p=upPlan(rk,n);const g=(rOut(rk.k,p.l,rk.m)-rOut(rk.k,rk.l,rk.m))*C.G;
       return '<button class="btn" data-a="up" data-i="'+i+'" data-n="'+n+'"'+(S.cash<p.cost||!p.cnt?' disabled':'')+'>'+(n==='max'?'MAKS +'+p.cnt:'+'+n)+'<small>'+$$(p.cost)+' · +'+$$(g)+'/sn</small></button>';}).join('');
-    rows.push({k:'u',c:'sum',h:'<div class="selhd"><h4>Yükselt</h4><span class="muted">Geri ödeme ~'+dur(upCost(rk.k,rk.l)/Math.max(1e-9,(rOut(rk.k,rk.l+1)-rOut(rk.k,rk.l))*C.G*0.7))+' · bonus seviye '+(MS.find(m=>m>rk.l)||'-')+'</span></div><div class="upr">'+bt+'</div>'});
+    rows.push({k:'u',c:'sum',h:'<div class="selhd"><h4>Yükselt</h4><span class="muted">Geri ödeme ~'+dur(upCost(rk.k,rk.l,rk.m)/Math.max(1e-9,(rOut(rk.k,rk.l+1,rk.m)-rOut(rk.k,rk.l,rk.m))*C.G*0.7))+' · bonus seviye '+(MS.find(m=>m>rk.l)||'-')+'</span></div><div class="upr">'+bt+'</div>'});
   }
   {let tc=0;const it=TORDER.indexOf(rk.k);
     for(const k of TORDER){if(TORDER.indexOf(k)<=it||!unlocked(k)||tc>=3)continue;tc++;const p=tradePlan(rk,k);
@@ -1114,7 +1149,7 @@ function renderInfra(){
   const kv=(a,b)=>'<div class="k"><span>'+a+'</span><span>'+b+'</span></div>';
   if(sub==='pow')sm=kv('Kapasite',fmt(C.supply)+' kW')+kv('Yük (PUE '+C.pue.toFixed(2)+')',fmt(C.load)+' kW')+kv('Üretim çarpanı','%'+Math.round(C.pThr*100))+kv('Elektrik faturası',$$(C.elec)+'/sn');
   if(sub==='cool')sm=kv('Soğutma kapasitesi',fmt(C.cool)+' kW')+kv('Isı yükü',fmt(C.kw)+' kW')+kv('Sıcaklık',S.temp.toFixed(1)+' °C')+kv('Üretim çarpanı','%'+Math.round(C.hThr*100));
-  if(sub==='net')sm=kv('Bant genişliği',fmt(C.nc)+' Gbps')+kv('Talep',fmt(C.nd)+' Gbps')+kv('Üretim çarpanı','%'+Math.round(C.nThr*100));
+  if(sub==='net'){const s0=C.sites[S.cs];sm=kv('Hat kapasitesi',fmt(s0.up)+' Gbps')+kv('Anahtar kapasitesi',fmt(s0.fab)+' Gbps')+kv('Kullanılabilir',fmt(C.nc)+' Gbps')+kv('Talep',fmt(C.nd)+' Gbps')+kv('Üretim çarpanı','%'+Math.round(C.nThr*100));}
   if(sub==='sec')sm=kv('Güvenlik seviyesi',secLv()+' / 6')+kv('Saldırı engelleme şansı','%'+Math.round(Math.min(0.9,0.12*nS('soc')+(secLv()>=4?0.25:0))*100));
   if(sub==='fac')sm=kv('Salon',HALLS[nb('hall')].join(' x ')+' kare')+kv('Tier',['Yok','I','II','III','IV'][nb('tier')])+kv('Salon sayısı',S.sites.length+' / 5')+kv('Müşteri kapasitesi',custMax());
   if(sub==='reg')sm=kv('Açık bölge',REGS.filter(r=>nb(r.id)).length+' / '+REGS.length)+kv('Gelir bonusu','+%'+Math.round(regSum('rev')*100))+kv('Müşteri slotu','+'+regSum('slots'));
@@ -1123,7 +1158,8 @@ function renderInfra(){
   const su=$('#isum');const sh='<div class="sum">'+sm+'</div>';if(su._h!==sh){su.innerHTML=sh;su._h=sh;}
   const rows=BUY.filter(b=>b.g===sub).map(it=>{
     const n=nb(it.id);const maxed=n>=it.max;const lk=it.lock&&it.lock();const c=maxed?0:bcost(it);
-    let d=it.d;if(it.id==='hall'&&!maxed)d='Sonraki boyut: '+HALLS[n+1].join(' x ')+' kare.';
+    let d=it.d;{const dn=CAT.infra[it.id];if(dn){const dv=CAT.devs[dn];d+=' · '+dv.name+' ('+dv.cls.toLowerCase()+')';}}
+    if(it.id==='hall'&&!maxed)d='Sonraki boyut: '+HALLS[n+1].join(' x ')+' kare.';
     if(it.id==='site'&&!maxed)d='Ayrı güç, soğutma ve ağ altyapılı yeni salon açar: '+SITEN[n+1]+'.';
     if(it.id==='tier'&&!maxed)d+=' Sonraki: Tier '+['I','II','III','IV'][n]+'.';
     const bt=maxed?'<span class="tag">Tamam</span>':lk?'<span class="tag">'+esc(lk)+'</span>':'<button class="btn" data-a="buy" data-id="'+it.id+'"'+(S.cash<c?' disabled':'')+'>'+$$(c)+'</button>';
@@ -1196,6 +1232,8 @@ function renderMenu(){
   patch($('#mi'),rows);
   const al=$('#achl');
   patch(al,ACH.map(a=>({k:a[0],c:'row'+(S.ach[a[0]]?' done':' lock'),h:'<div class="i"><h4>'+a[1]+'</h4><p>'+a[2]+'</p></div>'+(S.ach[a[0]]?'<span class="tag">+%1</span>':'')})));
+  {const cats=CAT.cats;setH('#mcatp',Object.keys(cats).map(k=>'<button data-a="cat" data-id="'+k+'" class="'+(CATSEL===k?'on':'')+'">'+cats[k]+'</button>').join(''));
+   patch($('#mcat'),CAT.list.filter(d=>d.cat===CATSEL).map(d=>({k:d.id,c:'row',h:'<div class="i"><h4>'+esc(d.name)+(d.u?' <em>'+d.u+'U</em>':'')+'</h4><p>'+esc(d.cls)+'<br>'+esc(d.sp)+'<br>'+(d.w?'tipik '+d.w+' W · azami '+d.wx+' W · ':'')+'garanti '+d.wy+' yıl · arıza %'+d.afr+' · liste fiyatı ~'+$$(d.p)+'</p></div>'})));}
   const st=$('#setl');
   patch(st,[{k:'set',c:'sum',h:'<div class="selhd"><h4>Ayarlar</h4></div><div class="upr" style="grid-template-columns:1fr 1fr"><button class="btn ghost" data-a="exp">Kaydı dışa aktar</button><button class="btn ghost" data-a="imp">Kaydı içe aktar</button><button class="btn ghost" data-a="snd">Ses: '+(S.snd?'açık':'kapalı')+'</button><button class="btn ghost" data-a="rst">Sıfırla</button></div><p class="muted" style="margin-top:8px">Oyun bu tarayıcıya otomatik kaydedilir. Başka cihaza taşımak için dışa aktar.</p>'},
     {k:'stat',c:'sum',h:'<div class="selhd"><h4>İstatistikler</h4></div>'+[['Toplam kazanç',$$(S.total)],['Çözülen talep',S.stats.clicks],['Toplanan baloncuk',S.stats.bubbles],['Onarım',S.stats.repairs],['Engellenen saldırı',S.stats.blocked],['İmzalanan sözleşme',S.stats.signed],['Halka arz',S.ipos]].map(x=>'<div class="k" style="display:flex;justify-content:space-between;font:12px var(--fm);padding:2px 0"><span class="muted">'+x[0]+'</span><span>'+x[1]+'</span></div>').join('')}]);
@@ -1241,7 +1279,10 @@ function act(a,d,e){
     case 'stf':hire(d.id);break;
     case 'task':doTask(d.id);break;
     case 'res':doRes(d.id,d.q==='1');break;
-    case 'place':placeRack(+d.i,d.k);break;
+    case 'place':placeRack(+d.i,d.k,d.m===undefined?undefined:+d.m);PICK=null;break;
+    case 'models':PICK=d.k;renderSel();$('#sel').scrollTop=0;break;
+    case 'mback':PICK=null;renderSel();$('#sel').scrollTop=0;break;
+    case 'cat':CATSEL=d.id;renderMenu();break;
     case 'up':upgrade(+d.i,d.n);break;
     case 'sell':sellRack(+d.i);break;
     case 'rep':repair(+d.i);renderSel();break;

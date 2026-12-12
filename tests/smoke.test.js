@@ -1,7 +1,7 @@
 const {JSDOM}=require('jsdom');const fs=require('fs');
 const root=require('path').join(__dirname,'..');
 let h=fs.readFileSync(root+'/index.html','utf8');
-h=h.replace('<link rel="stylesheet" href="style.css">','<style>'+fs.readFileSync(root+'/style.css','utf8')+'</style>').replace('<script src="game.js"></script>',()=>'<script>'+fs.readFileSync(root+'/game.js','utf8')+'</script>');
+h=h.replace('<link rel="stylesheet" href="style.css">','<style>'+fs.readFileSync(root+'/style.css','utf8')+'</style>').replace('<script src="catalog.js"></script>',()=>'<script>'+fs.readFileSync(root+'/catalog.js','utf8')+'</script>').replace('<script src="game.js"></script>',()=>'<script>'+fs.readFileSync(root+'/game.js','utf8')+'</script>');
 const legacy=JSON.stringify({v:1,cash:5000,rp:100,rep:50,t:900,run:1e5,total:1e5,shares:0,ipos:0,racks:Array.from({length:60},(_,i)=>i<3?{k:'host',l:5,br:false,inv:300}:null),b:{trafo:3,crac:2,hall:2,tier:1,transit:1,mkt:2},r:{virt:1,aisle:1},st:{tech:1},offers:[{id:'o1',s:'ec',name:'Eski Pazar',nd:2,mult:1.2,sla:.85,fee:100,exp:99999}],cust:[{id:'c1',name:'Eski Oyun',s:'gm',nd:1,mult:1.4,sla:.88,sat:70}],ev:[],ach:{},stats:{clicks:3},temp:25,last:Date.now()-60000,lastNet:10,lastRp:0.1,daily:{day:'2020-1-1',streak:2}});
 const errs=[];let fail=0;const ok=(c,m)=>{if(!c){console.log('ASSERT FAIL:',m);fail=1;}};
 const dom=new JSDOM(h,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/',beforeParse(w){w.__RACK_TEST=true;
@@ -38,6 +38,16 @@ setTimeout(()=>{try{
  T.genQuests();const q=T.S.dq.list;console.log('quests',q.map(x=>x.id+':'+x.t).join(' '));
  S.stats.clicks+=999;S.stats.bubbles+=9;S.stats.repairs+=99;S.stats.signed+=9;S.stats.ups+=99;S.stats.res+=9;S.stats.blocked+=9;S.total+=1e12;
  console.log('claimable',T.claimable());T.S.dq.list.forEach((x,i)=>T.qClaim(i));console.log('claimed',T.S.dq.list.every(x=>x.claimed));
+ // katalog: model seçimi, anahtar kapasitesi, eski kayıt devri
+ {S=T.S;S.cash=1e12;S.rep=500;for(const k of ['virt','san'])S.r[k]=1;S.cs=0;S.racks=S.sites[0].racks;
+  const free=S.racks.findIndex(r=>!r);T.placeRack(free,'store',4);const nr=S.racks[free];
+  ok(nr&&nr.m===4&&nr.k==='store','model ile rack kurulur');
+  const std=S.racks.findIndex(r=>!r);T.placeRack(std,'host');ok(S.racks[std]&&S.racks[std].m===undefined,'standart model alan yazmaz');
+  const keep=S.sites[0].b.transit|0;for(let i=0;i<8;i++)T.buyItem('transit');T.calc();
+  const c0=T.C.sites[0];ok(c0.fab<c0.up&&c0.nc===c0.fab,'anahtar kapasitesi hatti sinirlar '+c0.fab+'/'+c0.up);
+  for(let i=0;i<3;i++)T.buyItem('sw1');T.calc();ok(T.C.sites[0].fab>c0.fab,'switch kapasiteyi artirir');
+  const old=JSON.parse(T.ser());old.sites.forEach(s=>delete s.lf);const s3=T.parse(JSON.stringify(old));ok(s3.sites.every(s=>s.lf===undefined),'eski kayitta lf yok');
+  console.log('katalog ok',c0.fab,c0.up);}
  // save roundtrip
  const raw=T.ser();const s2=T.parse(raw);ok(s2.sites.length===3&&s2.racks===s2.sites[s2.cs].racks,'kayıt gidiş-dönüş');console.log('roundtrip sites',s2.sites.length,'racks alias',s2.racks===s2.sites[s2.cs].racks,'hasRacksTop',raw.includes('"racks":[')&&JSON.parse(raw).racks===undefined);
  T.S.run=1e9;T.doIPO();ok(T.S.shares>0,'halka arz hisse vermedi');console.log('ipo ok',T.S.shares,T.S.sites.length);
