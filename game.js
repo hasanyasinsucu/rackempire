@@ -71,7 +71,7 @@ const RES=[
 ['fiber','Karanlık fiber','Fiber hat satın alınabilir.',800,['peer']],
 ['gpu','GPU kümeleri','GPU ve yapay zeka rack tipini açar.',900,['cdn']],
 ['hv2','Yüksek gerilim hattı','Yüksek gerilim hattı satın alınabilir.',1200,['hv']],
-['auto2','Otomatik sözleşme','Uygun teklifleri otomatik imzalar.',1500,['sales1','auto1']],
+['auto2','Otomatik sözleşme','Uygun teklifleri otomatik imzalar. O hizmetin doluluğu %90 üstündeyse imzalamaz.',1500,['sales1','auto1']],
 ['eff2','Yapay zeka kaynak planlama','Tüm gelir +%25.',2500,['gpu']],
 ['liquid','Sıvı soğutma','Sıvı soğutma açılır. PUE -0.20.',4000,['chiller','gpu']],
 ['sub','Denizaltı kablo','Denizaltı kablo hakkı satın alınabilir.',5000,['fiber']],
@@ -763,7 +763,7 @@ function autoAdd(si,st,upd){
 }
 function autoSign(){
   let best=null;
-  for(const o of S.offers){if(offerLock(o).length||S.cash<o.fee*3)continue;if(!best||o.nd*o.mult>best.nd*best.mult)best=o;}
+  for(const o of S.offers){if(offerLock(o).length||S.cash<o.fee*3)continue;const sv=C.svc[o.k];if(sv&&sv.load>0.9)continue;if(!best||o.nd*o.mult>best.nd*best.mult)best=o;}
   if(best)signOffer(best.id);
 }
 

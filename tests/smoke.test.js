@@ -96,6 +96,13 @@ setTimeout(()=>{try{
   S=T.S;S.cash=1e15;S.rep=1e5;const ns=S.sites.length;T.buyItem('rg_ist');ok(S.sites.length===ns+1&&S.sites[ns].rg==='rg_ist'&&S.sites[ns].n==='İstanbul','bolge acilinca kendi salonu olusur');
   const raw2=T.ser();const p2=T.parse(raw2);ok(p2.sites.some(x=>x.rg==='rg_ist'),'bolge salonu kayitta korunur');
   const gv=T.parse(JSON.stringify({v:1,cash:5,b:{rg_fra:1}}));ok(gv.sites.some(x=>x.rg==='rg_fra'),'eski kayitta acik bolgeye salon eklenir');}
+ // otomatik sozlesme: doluluk esigi
+ {S=T.S;S.cash=1e12;S.r.auto2=1;S.auto.sign=true;S.cust=[];S.offers=[];T.calc();
+  const k=Object.keys(T.C.svc).find(x=>T.C.svc[x].cap>0)||'host';T.genOffer();const o=S.offers[0];o.k=k;o.s=o.s;
+  S.cust.push({id:'hz',name:'H',s:o.s,k,nd:1e7,mult:1,sla:.5,sat:70});T.calc();const hl=T.C.svc[k].load;
+  const n0=S.cust.length;S.offers=[o];S.nextOffer=1e9;T.step(1.1);
+  ok(hl>0.9&&S.cust.length===n0,'doluluk %90 ustundeyken otomatik imzalamaz '+hl.toFixed(2));
+  S.cust=S.cust.filter(c=>c.id!=='hz');T.calc();}
  // save roundtrip
  const raw=T.ser();const s2=T.parse(raw);ok(s2.sites.length===4&&s2.racks===s2.sites[s2.cs].racks,'kayıt gidiş-dönüş');console.log('roundtrip sites',s2.sites.length,'racks alias',s2.racks===s2.sites[s2.cs].racks,'hasRacksTop',raw.includes('"racks":[')&&JSON.parse(raw).racks===undefined);
  T.S.run=1e9;T.doIPO();ok(T.S.shares>0,'halka arz hisse vermedi');console.log('ipo ok',T.S.shares,T.S.sites.length);
