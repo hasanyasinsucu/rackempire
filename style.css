@@ -115,3 +115,28 @@ textarea{width:100%;height:110px;background:#0a121a;color:var(--tx);border:1px s
 #nc{height:96px;margin-top:6px}
 #nlog .row{padding:5px 8px;margin:3px 0;font-size:12px}
 .row h4 em{font-size:11px}
+
+/* Sekme simgeleri: telefonda gizli, masaüstünde yan menüde görünür */
+#nav .ic{display:none}
+#nav .lb{display:inline}
+/* Masaüstü / geniş ekran: menü solda */
+@media (min-width:720px){
+  :root{--navw:176px}
+  body{display:grid;grid-template-columns:var(--navw) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  #hud{grid-column:1/3;grid-row:1;padding-left:20px;padding-right:20px}
+  #nav{grid-column:1;grid-row:2;display:flex;flex-direction:column;gap:4px;border-top:0;border-right:1px solid var(--ln);padding:12px 8px;background:linear-gradient(#0b131c,#091019)}
+  #nav button{display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px;font-size:14px;letter-spacing:.03em;border:0;border-left:3px solid transparent;border-radius:8px}
+  #nav button:hover{background:#101b27;color:var(--tx)}
+  #nav button.on{border-left-color:var(--am);border-top-color:transparent;background:#142030}
+  #nav .ic{display:inline-block;width:22px;text-align:center;font-size:17px}
+  #nav button.dot::after{top:50%;right:12px;transform:translateY(-50%)}
+  #main{grid-column:2;grid-row:2;padding:16px 24px 24px}
+  .panel{max-width:1040px;margin-left:auto;margin-right:auto}
+  #sel.pin{bottom:16px;width:min(300px,34vw)}
+  #sel.pin.l,#sel.pin.r{left:auto;right:16px}
+  body.selOpen #main{padding-right:calc(min(300px,34vw) + 36px)}
+  .drawer{bottom:auto;right:16px;width:min(380px,40vw)}
+  .hasT #sel.pin{bottom:70px}
+  #toasts{left:calc(var(--navw) + 12px);right:12px;bottom:12px;align-items:flex-start}
+  .toast{max-width:min(520px,100%)}
+}

@@ -639,7 +639,7 @@ let layoutDirty=true;
 function layout(){
   const W=cv.parentElement.clientWidth;if(!W)return false;
   const [cols,rows]=HALLS[nb('hall')];
-  const ts=Math.min(84,Math.floor((W-12)/cols));
+  const ts=Math.min(W>=720?112:84,Math.floor((W-12)/cols));
   const H=rows*ts+12;
   const dpr=Math.min(2,window.devicePixelRatio||1);
   if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.height=H+'px';}
@@ -833,7 +833,7 @@ function drawNoc(){
 }
 const svcHint=rk=>{const T=TYPES[rk.k];if(T.crypto)return '<p class="muted" style="margin-top:6px">Kripto geliri müşteri talebinden bağımsızdır.</p>';const s=C.svc[rk.k];return '<p class="muted" style="margin-top:6px">'+T.n+' hizmeti doluluk %'+Math.round(s.load*100)+' · talep '+$$(s.D)+' / kapasite '+$$(s.eff)+'</p>';};
 function renderSel(){
-  const el=$('#sel');const i=S.sel;el.classList.toggle('pin',i>=0);el.classList.toggle('r',i>=0&&SIDE==='r');el.classList.toggle('l',i>=0&&SIDE==='l');if(i>=0)el.style.top=($('#hud').offsetHeight+8)+'px';else el.style.top='';
+  const el=$('#sel');const i=S.sel;el.classList.toggle('pin',i>=0);document.body.classList.toggle('selOpen',i>=0);el.classList.toggle('r',i>=0&&SIDE==='r');el.classList.toggle('l',i>=0&&SIDE==='l');if(i>=0)el.style.top=($('#hud').offsetHeight+8)+'px';else el.style.top='';
   Object.keys(FILL).forEach(k=>delete FILL[k]);Object.keys(TXT).forEach(k=>delete TXT[k]);
   if(i<0){el.textContent='';return;}
   const rk=S.racks[i];
