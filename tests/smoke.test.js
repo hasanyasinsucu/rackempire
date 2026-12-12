@@ -74,6 +74,13 @@ setTimeout(()=>{try{
   const l0=hs();T.autoUp();ok(hs()>l0,'otomatik yukseltme talep varken rack yukseltir '+l0+'->'+hs());
   S.cust=S.cust.filter(c=>c.id!=='ax');T.calc();const sv=Object.values(T.C.svc).every(x=>x.load<0.9);
   if(sv){const t0=st.racks.reduce((a,r)=>a+(r?r.l:0),0);T.autoUp();ok(st.racks.reduce((a,r)=>a+(r?r.l:0),0)>=t0,'talep yokken sadece kripto yukselir');}}
+ // otomatik yukseltme: farkli turler
+ {S=T.S;S.cash=1e9;S.r.auto1=1;S.auto.upg=true;const st=S.sites[S.cs];
+  for(const k of ['host','vps','store']){if(!st.racks.some(r=>r&&r.k===k)){const j=st.racks.findIndex((r,x)=>!r&&x%10<4&&x<40);if(j>=0)st.racks[j]={k,l:1,br:false,inv:10};}
+   S.cust.push({id:'ay'+k,name:'Y',s:'ecom',k,nd:1e4,mult:1,sla:.5,sat:70});}
+  T.calc();const sum=k=>st.racks.filter(r=>r&&r.k===k).reduce((a,r)=>a+r.l,0);const b=['host','vps','store'].map(sum);
+  T.autoUp();const a2=['host','vps','store'].map(sum);ok(a2.every((v,i)=>v>b[i]),'ayni anda farkli turler yukselir '+b+' -> '+a2);
+  S.cust=S.cust.filter(c=>!c.id.startsWith('ay'));T.calc();}
  // save roundtrip
  const raw=T.ser();const s2=T.parse(raw);ok(s2.sites.length===3&&s2.racks===s2.sites[s2.cs].racks,'kayıt gidiş-dönüş');console.log('roundtrip sites',s2.sites.length,'racks alias',s2.racks===s2.sites[s2.cs].racks,'hasRacksTop',raw.includes('"racks":[')&&JSON.parse(raw).racks===undefined);
  T.S.run=1e9;T.doIPO();ok(T.S.shares>0,'halka arz hisse vermedi');console.log('ipo ok',T.S.shares,T.S.sites.length);

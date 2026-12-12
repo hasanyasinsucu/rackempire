@@ -660,20 +660,26 @@ const acc={m:0,s:0,a:0,c:0,h:0,z:0};
 function autoUp(){
   for(let si=0;si<S.sites.length;si++){
     const st=S.sites[si];
-    for(let n=0;n<5;n++){
-      const cu=C.sites[si];if(!cu)break;
-      let best=-1,bs=Infinity;
-      for(let i=0;i<st.racks.length;i++){const r=st.racks[i];if(!r||r.br||r.l>=MAXLV)continue;
-        const T=TYPES[r.k];
-        if(!T.crypto){const sv=C.svc[r.k];if(!sv||sv.load<0.9)continue;}
-        const c=upCost(r.k,r.l,r.m);if(c>S.cash*0.4)continue;
-        const g=rOut(r.k,r.l+1,r.m)-rOut(r.k,r.l,r.m);if(g<=0)continue;
-        if(c/(g*C.G*0.7)>3600)continue;
-        const dk=rKW(r.k,r.l+1,r.m)-rKW(r.k,r.l,r.m),db=rBW(r.k,r.l+1,r.m)-rBW(r.k,r.l,r.m);
-        if(cu.supply-cu.load<dk*C.pue||(cu.kw+dk)/Math.max(1e-9,cu.cool)>0.95||cu.nc-cu.nd<db)continue;
-        const sc=c/g*(T.crypto?1.5:1);if(sc<bs){bs=sc;best=i;}}
-      if(best<0)break;
-      const b4=st.racks[best].l;upgrade(best,1,st);calc();if(st.racks[best].l===b4)break;
+    for(let pass=0;pass<3;pass++){
+      const ks=[...new Set(st.racks.filter(r=>r&&!r.br&&r.l<MAXLV).map(r=>r.k))];
+      ks.sort((a,b)=>(TYPES[a].crypto?0:C.svc[a].load)<(TYPES[b].crypto?0:C.svc[b].load)?1:-1);
+      let did=0;
+      for(const k of ks){
+        const cu=C.sites[si];if(!cu)break;
+        const T=TYPES[k];
+        if(!T.crypto){const sv=C.svc[k];if(!sv||sv.load<0.9)continue;}
+        let best=-1,bs=Infinity;
+        for(let i=0;i<st.racks.length;i++){const r=st.racks[i];if(!r||r.k!==k||r.br||r.l>=MAXLV)continue;
+          const c=upCost(r.k,r.l,r.m);if(c>S.cash*0.4)continue;
+          const g=rOut(r.k,r.l+1,r.m)-rOut(r.k,r.l,r.m);if(g<=0)continue;
+          if(c/(g*C.G*0.7)>3600)continue;
+          const dk=rKW(r.k,r.l+1,r.m)-rKW(r.k,r.l,r.m),db=rBW(r.k,r.l+1,r.m)-rBW(r.k,r.l,r.m);
+          if(cu.supply-cu.load<dk*C.pue||(cu.kw+dk)/Math.max(1e-9,cu.cool)>0.95||cu.nc-cu.nd<db)continue;
+          const sc=c/g;if(sc<bs){bs=sc;best=i;}}
+        if(best<0)continue;
+        const b4=st.racks[best].l;upgrade(best,1,st);calc();if(st.racks[best].l>b4)did++;
+      }
+      if(!did)break;
     }
   }
 }
@@ -1251,7 +1257,7 @@ function renderStaff(){
     const on=t.id==='maint'?S.t<S.bf.maint:t.id==='sprint'?S.t<S.bf.sprint:t.id==='pen'?S.t<S.bf.pen:false;
     rows.push({k:'t'+t.id,c:'row'+(has?'':' lock'),h:'<div class="i"><h4>'+t.n+'</h4><p>'+t.d+(has?'':' Gerekli: '+STAFF.find(s=>s.id===t.st).n+'.')+'</p></div>'+(has?'<button class="btn alt" data-a="task" data-id="'+t.id+'"'+(cd>0||S.cash<c?' disabled':'')+'>Başlat<small '+ta('tc'+t.id,$$(c))+'></small><small '+ta('tk'+t.id,cd>0?dur(cd):(on?'aktif':'hazır'))+'></small></button>':'')});
   }
-  if(S.r.auto1)rows.push({k:'aup',c:'row',h:'<div class="i"><h4>Otomatik yükseltme</h4><p>Talebi karşılanamayan hizmetlerde, güç, soğutma ve ağ payı yeterliyse en verimli racki yükseltir.</p></div><button class="btn ghost" data-a="tgl" data-id="upg">'+(S.auto.upg?'Açık':'Kapalı')+'</button>'});
+  if(S.r.auto1)rows.push({k:'aup',c:'row',h:'<div class="i"><h4>Otomatik yükseltme</h4><p>Talebi karşılanamayan hizmetlerde, güç, soğutma ve ağ payı yeterliyse her hizmet türünden en verimli racki sırayla yükseltir.</p></div><button class="btn ghost" data-a="tgl" data-id="upg">'+(S.auto.upg?'Açık':'Kapalı')+'</button>'});
   patch($('#slist'),rows);
 }
 function renderMenu(){
