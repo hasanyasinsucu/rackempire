@@ -413,6 +413,12 @@ function upgrade(i,n,st){
   for(const m of MS)if(before<m&&rk.l>=m)toast(TYPES[rk.k].n+' seviye '+m+': üretim x2!','gold');
   beep(600,0.06);beep(900,0.08);calc();renderSel();
 }
+let MV=-1;
+function moveRack(a,b){
+  const A=S.racks[a];if(!A||a===b)return;const B=S.racks[b];
+  S.racks[a]=B||null;S.racks[b]=A;MV=-1;S.sel=b;S.stats.moved=(S.stats.moved|0)+1;
+  beep(520,0.05);beep(760,0.07);toast(B?'Rack\'ler yer değiştirdi.':'Rack taşındı.','good');calc();renderSel();
+}
 function sellRack(i){const rk=S.racks[i];if(!rk)return;S.cash+=Math.floor(rk.inv*0.5);S.racks[i]=null;S.stats.sold++;calc();renderSel();}
 const partOf=rk=>CAT.parts.find(p=>p.id===rk.fx)||CAT.partx[rk.fx]||CAT.partx.gen;
 function partCost(rk){const p=partOf(rk);return Math.ceil(Math.max(2,rk.inv*p.f)*C.hw*(1-0.08*Math.min(5,S.b.spare|0))*Math.pow(0.97,nS('tech')));}
@@ -487,7 +493,7 @@ function prepInfra(k){
   S.cash-=pl.cost;for(const id of pl.buys)bset(id);toast('Altyapı hazırlandı: '+pl.buys.length+' parça eklendi.','good');beep(560,0.08);beep(840,0.1);calc();renderSel();
 }
 function switchSite(i){
-  if(i===S.cs||!S.sites[i])return;S.sites[S.cs].temp=S.temp;S.cs=i;S.racks=S.sites[i].racks;S.temp=S.sites[i].temp;S.sel=-1;layoutDirty=true;calc();render(true);
+  if(i===S.cs||!S.sites[i])return;S.sites[S.cs].temp=S.temp;S.cs=i;S.racks=S.sites[i].racks;S.temp=S.sites[i].temp;S.sel=-1;MV=-1;layoutDirty=true;calc();render(true);
 }
 function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
 const statOf=st=>st==='total'?S.total:(S.stats[st]|0);
@@ -739,6 +745,7 @@ function draw(ts){
   if(LAYER==='net')ovNet(t);else if(LAYER==='pow')ovPow(t);else if(LAYER==='cool')ovCool(t);else if(LAYER==='fire')ovFire(t);
   drawFx(t);
   if(document.getElementById('fac').classList.contains('open'))drawFac(t);
+  if(MV>=0){cx.save();cx.setLineDash([5,4]);cx.lineWidth=1.5;for(let r=0;r<L.rows;r++)for(let c=0;c<L.cols;c++){const j=r*MAXC+c;if(j===MV)continue;const [sx,sy]=pos(c,r);const s=L.tw-8;rr(sx-s/2,sy-s/2,s,s,4);cx.strokeStyle=S.racks[j]?'rgba(255,184,74,.55)':'rgba(95,214,154,'+(0.55+0.3*Math.sin(t*5))+')';cx.stroke();}cx.restore();}
   if(S.sel>=0){const c=S.sel%MAXC,r=Math.floor(S.sel/MAXC);if(c<L.cols&&r<L.rows){const [sx,sy]=pos(c,r);const s=L.tw-3;rr(sx-s/2,sy-s/2,s,s,5);cx.strokeStyle='#ffb84a';cx.lineWidth=2.5;cx.stroke();}}
 }
 draw.last=0;
@@ -752,6 +759,7 @@ let SIDE='r';
 cv.addEventListener('pointerdown',e=>{
   const rc=cv.getBoundingClientRect();const x=(e.clientX-rc.left)*(L.W/rc.width),y=(e.clientY-rc.top)*(L.H/rc.height);
   const i=tileAt(x,y);
+  if(MV>=0){if(i>=0&&i!==MV){moveRack(MV,i);return;}MV=-1;if(i>=0){renderSel();return;}}
   if(i>=0){SIDE=(i%MAXC)<L.cols/2?'r':'l';$('#noc').classList.remove('open');$('#fac').classList.remove('open');}
   if(i<0)S.sel=-1;else{const rk=S.racks[i];if(rk&&rk.br){const pc=repair(i);if(pc!==false)fx('Onarıldı -'+$$(pc),e.clientX-20,e.clientY-30,'#5fd69a');}S.sel=i;}
   renderSel();
@@ -1102,6 +1110,7 @@ function renderSel(){
   Object.keys(FILL).forEach(k=>delete FILL[k]);Object.keys(TXT).forEach(k=>delete TXT[k]);
   if(i<0){el.textContent='';PICK=null;PICKS=-2;return;}
   if(PICKS!==i){PICK=null;PICKS=i;}
+  if(MV>=0&&MV!==i)MV=-1;
   const rk=S.racks[i];
   if(!rk&&PICK){
     const T=TYPES[PICK],M=CAT.models[PICK];const cu=C.sites[S.cs];
@@ -1150,6 +1159,7 @@ function renderSel(){
   {let tc=0;const it=TORDER.indexOf(rk.k);
     for(const k of TORDER){if(TORDER.indexOf(k)<=it||!unlocked(k)||tc>=3)continue;tc++;const p=tradePlan(rk,k);
       rows.push({k:'tr'+k,c:'row',h:'<div class="i"><h4>Takas: '+TYPES[k].n+'</h4><p>Yatırımının %80 i krediye döner. Yeni seviye '+p.l+'.</p></div><button class="btn vi" data-a="trade" data-i="'+i+'" data-k="'+k+'"'+(S.cash<p.pay?' disabled':'')+'>Takas<small>'+$$(p.pay)+'</small></button>'});}}
+  rows.push(MV===i?{k:'mv',c:'row',h:'<div class="i"><h4>Taşıma modu</h4><p>Taşımak için tahtada boş bir kareye dokun. Dolu bir kareye dokunursan iki rack yer değiştirir.</p></div><button class="btn ghost" data-a="mvx">Vazgeç</button>'}:{k:'mv',c:'row',h:'<div class="i"><h4>Taşı</h4><p>Rack\'i salonda başka bir kareye taşı. Ücretsiz.</p></div><button class="btn" data-a="mv" data-i="'+i+'">Taşı</button>'});
   rows.push({k:'s',c:'row',h:'<div class="i"><p>Sat: yatırımın yarısı geri döner.</p></div><button class="btn ghost" data-a="sell" data-i="'+i+'">Sat +'+$$(Math.floor(rk.inv*0.5))+'</button>'});
   patch(el,rows);
 }
@@ -1340,7 +1350,7 @@ function act(a,d,e){
     case 'tab':setTab(d.id);break;
     case 'invs':INVS=+d.i;renderInv();break;
     case 'repi':repair(+d.i,S.sites[+d.s]);renderInv();break;
-    case 'desel':S.sel=-1;renderSel();break;
+    case 'desel':MV=-1;S.sel=-1;renderSel();break;
     case 'layer':LAYER=d.l;layoutDirty=true;renderLayers();break;
     case 'fac':S.sel=-1;renderSel();$('#noc').classList.remove('open');{const f=$('#fac');f.style.top=($('#hud').offsetHeight+8)+'px';f.classList.add('open');}break;
     case 'facx':$('#fac').classList.remove('open');break;
@@ -1358,6 +1368,8 @@ function act(a,d,e){
     case 'cat':CATSEL=d.id;renderMenu();break;
     case 'up':upgrade(+d.i,d.n);break;
     case 'sell':sellRack(+d.i);break;
+    case 'mv':MV=+d.i;renderSel();break;
+    case 'mvx':MV=-1;renderSel();break;
     case 'rep':repair(+d.i);renderSel();break;
     case 'repall':repairAll();break;
     case 'evact':evAct(d.k);break;
@@ -1444,6 +1456,6 @@ function start(data){
   addEventListener('resize',()=>{layoutDirty=true;});
   window.claude?.hot?.snapshot?.(()=>{S.last=Date.now();S.lastNet=C.net||0;return {save:ser()};});
 }
-if(window.__RACK_TEST)window.__T={get S(){return S},get C(){return C},step,act,calc,genOffer,startEv,render,hud,buyItem,placeRack,upgrade,signOffer,doRes,hire,planPrep,prepInfra,tradePlan,tradeIn,switchSite,genQuests,qClaim,claimable,qProg,cashPerRP,updSeason,get SEAS(){return SEAS},ser,parse,SEASONS,doIPO,checkAch,BUY,renderSel,TYPES};
+if(window.__RACK_TEST)window.__T={get S(){return S},get C(){return C},step,act,calc,genOffer,startEv,render,hud,buyItem,placeRack,moveRack,upgrade,signOffer,doRes,hire,planPrep,prepInfra,tradePlan,tradeIn,switchSite,genQuests,qClaim,claimable,qProg,cashPerRP,updSeason,get SEAS(){return SEAS},ser,parse,SEASONS,doIPO,checkAch,BUY,renderSel,TYPES};
 if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data??{});
 })();

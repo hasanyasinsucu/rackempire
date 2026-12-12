@@ -59,6 +59,14 @@ setTimeout(()=>{try{
   ok(S.co==='Test bŞirket'&&S.onb===1,'sirket adi temizlenir ve rehber baslar: '+S.co);
   for(let i=0;i<14;i++)T.act('conext',{});ok(S.onb===99,'rehber biter');
   T.act('tutor',{});ok(S.onb===1,'egitim tekrar baslar');T.act('coskip',{});ok(S.onb===99,'rehber atlanir');}
+ // rack tasima
+ {S=T.S;S.cash=1e9;const st=S.sites[S.cs];const from=S.racks.findIndex(r=>r);const to=S.racks.findIndex((r,j)=>!r&&j%10<3&&j<30);
+  const rk=S.racks[from];T.act('mv',{i:String(from)});T.act('mvx',{});
+  T.act("mv",{i:String(from)});
+  ok(rk&&to>=0,'tasima icin rack ve bos kare var');
+  S.sel=from;T.moveRack(from,to);ok(S.racks[to]===rk&&!S.racks[from]&&S.sel===to,'rack bos kareye tasinir');
+  const other={k:'host',l:1,br:false,inv:5};S.racks[from]=other;T.moveRack(to,from);ok(S.racks[from]===rk&&S.racks[to]===other,'dolu kareyle yer degistirir');
+  ok(st.racks===S.racks,'ayni salon dizisi korunur');}
  // save roundtrip
  const raw=T.ser();const s2=T.parse(raw);ok(s2.sites.length===3&&s2.racks===s2.sites[s2.cs].racks,'kayıt gidiş-dönüş');console.log('roundtrip sites',s2.sites.length,'racks alias',s2.racks===s2.sites[s2.cs].racks,'hasRacksTop',raw.includes('"racks":[')&&JSON.parse(raw).racks===undefined);
  T.S.run=1e9;T.doIPO();ok(T.S.shares>0,'halka arz hisse vermedi');console.log('ipo ok',T.S.shares,T.S.sites.length);
