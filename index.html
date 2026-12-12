@@ -18,7 +18,7 @@
     <button class="ico" id="bSnd" data-a="snd" aria-label="Sesi aç veya kapat">Ses: kapalı</button>
   </div>
   <div class="chips">
-    <span class="chip" id="cRp"></span><span class="chip" id="cRk"></span><span class="chip" id="cSh"></span><span class="chip" id="cCp"></span>
+    <span class="chip" id="cCo" hidden></span><span class="chip" id="cRp"></span><span class="chip" id="cRk"></span><span class="chip" id="cSh"></span><span class="chip" id="cCp"></span>
   </div>
   <div class="gauges">
     <div class="g"><div class="gl"><span>Güç kW</span><b id="gPv"></b></div><div class="bar"><i id="gPf"></i></div></div>
@@ -28,6 +28,7 @@
   </div>
 </header>
 <div id="toasts"></div>
+<div id="coach" hidden aria-live="polite"></div>
 <main id="main">
   <section class="panel on" id="p-floor">
     <aside id="feed" class="feed" aria-label="Bildirim akışı"><div class="fh"><h4>Akış</h4><span class="muted">canlı bildirimler</span></div><div id="feedl"></div></aside>

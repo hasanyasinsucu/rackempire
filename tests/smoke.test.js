@@ -53,6 +53,12 @@ setTimeout(()=>{try{
   rk.br=true;rk.fx='ctl';T.calc();const c0=S.cash;T.act('rep',{i:String(ix)});
   ok(!rk.br&&S.cash<c0,'onarim parca bedeli keser '+(c0-S.cash).toFixed(2));
   rk.br=true;rk.fx=undefined;S.cash=0;T.act('rep',{i:String(ix)});ok(rk.br,'nakit yoksa onarim olmaz');S.cash=1e9;T.act('rep',{i:String(ix)});ok(!rk.br,'eski arizali rack genel parca ile onarilir');}
+ // karsilama ve rehber
+ {const f=T.parse(JSON.stringify({v:1,cash:5}));ok(f.onb===99,'eski kayitta karsilama cikmaz');
+  S=T.S;S.onb=0;S.co='';w.document.body.insertAdjacentHTML('beforeend','<input id="coin" value="  Test <b>Şirket  ">');T.act('welcome',{});
+  ok(S.co==='Test bŞirket'&&S.onb===1,'sirket adi temizlenir ve rehber baslar: '+S.co);
+  for(let i=0;i<14;i++)T.act('conext',{});ok(S.onb===99,'rehber biter');
+  T.act('tutor',{});ok(S.onb===1,'egitim tekrar baslar');T.act('coskip',{});ok(S.onb===99,'rehber atlanir');}
  // save roundtrip
  const raw=T.ser();const s2=T.parse(raw);ok(s2.sites.length===3&&s2.racks===s2.sites[s2.cs].racks,'kayıt gidiş-dönüş');console.log('roundtrip sites',s2.sites.length,'racks alias',s2.racks===s2.sites[s2.cs].racks,'hasRacksTop',raw.includes('"racks":[')&&JSON.parse(raw).racks===undefined);
  T.S.run=1e9;T.doIPO();ok(T.S.shares>0,'halka arz hisse vermedi');console.log('ipo ok',T.S.shares,T.S.sites.length);

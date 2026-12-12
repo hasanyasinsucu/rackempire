@@ -260,11 +260,11 @@ function fresh(){
   const racks=new Array(MAXC*MAXR).fill(null);racks[0]={k:'host',l:1,br:false,inv:40};
   return {v:1,cash:200,rp:0,rep:0,t:0,run:0,total:0,shares:0,ipos:0,racks,sites:[{n:SITEN[0],racks,b:{},temp:22,lf:0}],cs:0,dq:{day:'',list:[]},b:{},r:{},st:{},offers:[],cust:[],ev:[],ach:{},
     stats:{clicks:0,bubbles:0,repairs:0,blocked:0,signed:0,sold:0,ups:0,res:0},oc:{until:0,cd:0},auto:{upg:true,sign:true},tk:{},bf:{maint:0,sprint:0,pen:0},
-    last:Date.now(),daily:{day:'',streak:0},snd:false,temp:22,cp:1,ep:1,nextEv:150,nextOffer:6,nextBubble:60,sel:-1,tab:'floor',sub:'pow',tut:true,lastNet:0,lastRp:0,techAcc:0};
+    last:Date.now(),daily:{day:'',streak:0},snd:false,temp:22,cp:1,ep:1,nextEv:150,nextOffer:6,nextBubble:60,sel:-1,tab:'floor',sub:'pow',tut:false,co:'',onb:0,lastNet:0,lastRp:0,techAcc:0};
 }
 function parse(raw){
   try{
-    const o=JSON.parse(raw);const f=fresh();const s={...f,...o};
+    const o=JSON.parse(raw);const f=fresh();const s={...f,...o};if(o.onb===undefined){s.onb=99;s.co=o.co||'';}
     for(const k of ['b','r','st','ach','stats','oc','auto','daily','tk','bf','dq'])s[k]={...f[k],...(o[k]||{})};
     if(!Array.isArray(s.racks)||s.racks.length!==MAXC*MAXR)s.racks=f.racks;
     for(const k of ['offers','cust','ev'])if(!Array.isArray(s[k]))s[k]=[];
@@ -998,6 +998,7 @@ function gauge(idp,ratio,txt){
 function hud(){
   setT('#cash',$$(S.cash));
   const n=C.net;const ne=$('#net');setT('#net',(n>=0?'+':'-')+$$(Math.abs(n))+'/sn');const nc=n>=0?'pos':'neg';if(ne.className!==nc)ne.className=nc;
+  {const e=$('#cCo');const h=S.co?'🏢 <b>'+esc(S.co)+'</b>':'';if(e._h!==h){e.innerHTML=h;e._h=h;e.hidden=!h;if(S.co)document.title=S.co+' · Rack İmparatorluğu';}}
   setH('#cRp','Ar-Ge <b>'+fmt(S.rp)+'</b> +'+fmt(rpRate())+'/sn');
   setH('#cRk','<b>'+RANKS[C.idx]+'</b> '+fmt(S.rep));
   setH('#cSh','Hisse <b>'+S.shares+'</b>');
@@ -1170,7 +1171,7 @@ function renderInfra(){
   const su=$('#isum');const sh='<div class="sum">'+sm+'</div>';if(su._h!==sh){su.innerHTML=sh;su._h=sh;}
   const rows=BUY.filter(b=>b.g===sub).map(it=>{
     const n=nb(it.id);const maxed=n>=it.max;const lk=it.lock&&it.lock();const c=maxed?0:bcost(it);
-    let d=it.d;{const dn=CAT.infra[it.id];if(dn){const dv=CAT.devs[dn];d+=' · '+dv.name+' ('+dv.cls.toLowerCase()+')';}}
+    let d=it.d;{const dn=CAT.infra[it.id];if(dn){const dv=CAT.devs[dn];d+=' · '+dv.name+' ('+dv.cls+')';}}
     if(it.id==='hall'&&!maxed)d='Sonraki boyut: '+HALLS[n+1].join(' x ')+' kare.';
     if(it.id==='site'&&!maxed)d='Ayrı güç, soğutma ve ağ altyapılı yeni salon açar: '+SITEN[n+1]+'.';
     if(it.id==='tier'&&!maxed)d+=' Sonraki: Tier '+['I','II','III','IV'][n]+'.';
@@ -1247,7 +1248,7 @@ function renderMenu(){
   {const cats=CAT.cats;setH('#mcatp',Object.keys(cats).map(k=>'<button data-a="cat" data-id="'+k+'" class="'+(CATSEL===k?'on':'')+'">'+cats[k]+'</button>').join(''));
    patch($('#mcat'),CAT.list.filter(d=>d.cat===CATSEL).map(d=>({k:d.id,c:'row',h:'<div class="i"><h4>'+esc(d.name)+(d.u?' <em>'+d.u+'U</em>':'')+'</h4><p>'+esc(d.cls)+'<br>'+esc(d.sp)+'<br>'+(d.w?'tipik '+d.w+' W · azami '+d.wx+' W · ':'')+'garanti '+d.wy+' yıl · arıza %'+d.afr+' · liste fiyatı ~'+$$(d.p)+'</p></div>'})));}
   const st=$('#setl');
-  patch(st,[{k:'set',c:'sum',h:'<div class="selhd"><h4>Ayarlar</h4></div><div class="upr" style="grid-template-columns:1fr 1fr"><button class="btn ghost" data-a="exp">Kaydı dışa aktar</button><button class="btn ghost" data-a="imp">Kaydı içe aktar</button><button class="btn ghost" data-a="snd">Ses: '+(S.snd?'açık':'kapalı')+'</button><button class="btn ghost" data-a="rst">Sıfırla</button></div><p class="muted" style="margin-top:8px">Oyun bu tarayıcıya otomatik kaydedilir. Başka cihaza taşımak için dışa aktar.</p>'},
+  patch(st,[{k:'set',c:'sum',h:'<div class="selhd"><h4>Ayarlar</h4></div><div class="upr" style="grid-template-columns:1fr 1fr"><button class="btn ghost" data-a="exp">Kaydı dışa aktar</button><button class="btn ghost" data-a="imp">Kaydı içe aktar</button><button class="btn ghost" data-a="snd">Ses: '+(S.snd?'açık':'kapalı')+'</button><button class="btn ghost" data-a="coedit">Şirket adı</button><button class="btn ghost" data-a="tutor">Eğitimi başlat</button><button class="btn ghost" data-a="rst">Sıfırla</button></div><p class="muted" style="margin-top:8px">Oyun bu tarayıcıya otomatik kaydedilir. Başka cihaza taşımak için dışa aktar.</p>'},
     {k:'stat',c:'sum',h:'<div class="selhd"><h4>İstatistikler</h4></div>'+[['Toplam kazanç',$$(S.total)],['Çözülen talep',S.stats.clicks],['Toplanan baloncuk',S.stats.bubbles],['Onarım',S.stats.repairs],['Engellenen saldırı',S.stats.blocked],['İmzalanan sözleşme',S.stats.signed],['Halka arz',S.ipos]].map(x=>'<div class="k" style="display:flex;justify-content:space-between;font:12px var(--fm);padding:2px 0"><span class="muted">'+x[0]+'</span><span>'+x[1]+'</span></div>').join('')}]);
 }
 let INVS=-1;
@@ -1304,9 +1305,33 @@ function setTab(id){
 function ipoGain(){return Math.floor(Math.sqrt(S.run/5e6));}
 function modal(h){$('#mbox').innerHTML=h;$('#modal').classList.add('on');}
 function closeModal(){$('#modal').classList.remove('on');}
+function showWelcome(){modal('<h2>Rack İmparatorluğu</h2><p>Küçük bir garajdan dünyanın en büyük veri merkezi şirketine. Önce şirketine bir isim ver.</p><input id="coin" maxlength="24" placeholder="Örn. Garaj Veri Merkezi" autocomplete="off"><div class="btns"><button class="btn" data-a="welcome">Başla</button></div><div class="btns" style="margin-top:6px"><button class="btn ghost" data-a="welskip">Rehberi atla</button></div>');setTimeout(()=>{const i=$('#coin');if(i)i.focus();},50);}
+const COACH=[
+ {tab:'floor',sel:'.stage',t:'Salon',d:'Burası veri merkezin. Boş bir kareye dokun ve rack kur. Kare seçince açılan kartta model seçer, rackı yükseltir ya da satarsın.'},
+ {tab:'floor',sel:'.tools',t:'Hızlı işlemler',d:'Destek talebi çözerek anında nakit kazanırsın. Overclock 15 saniye geliri 1.5 katına çıkarır. NOC panosu ve Tesis kesiti de burada.'},
+ {tab:'floor',sel:'#layers',t:'Katmanlar',d:'Güç, soğutma, ağ ve yangın katmanlarında hatları ve darboğazları görürsün. Uyarı varsa önce buraya bak.'},
+ {tab:'floor',sel:'#feed',t:'Akış',d:'Olaylar, uyarılar, danışman önerileri ve günlük mesajlar burada akar. Olay kartlarındaki düğmeyle hemen müdahale edebilirsin.'},
+ {tab:'floor',sel:'.gauges',t:'Göstergeler',d:'Güç, ısı, ağ ve doluluk. Biri kırmızıya dönerse üretimin düşer. Doluluk, müşteri artı organik talebi gösterir.'},
+ {tab:'infra',sel:'#n-infra',t:'Altyapı',d:'Güç, soğutma, ağ (hatlar ve anahtarlar), yangın, güvenlik ve tesis satın alımları. Rack eklemeden önce kapasiteyi aç.'},
+ {tab:'res',sel:'#n-res',t:'Ar-Ge',d:'Ar-Ge puanı harcayarak yeni rack tipleri, soğutma ve ağ seçenekleri açarsın. Puanı laboratuvar ve mühendislerle artır.'},
+ {tab:'cust',sel:'#n-cust',t:'Müşteriler',d:'Gelen teklifleri imzala, kapasiteni doldursunlar. Her müşterinin hizmet tipi, SLA ve güvenlik şartı vardır.'},
+ {tab:'staff',sel:'#n-staff',t:'Kadro',d:'Teknisyen arızaları onarır, mühendis Ar-Ge üretir, analist saldırıları durdurur, satış temsilcisi teklif getirir. Maaşlar gidere yazılır.'},
+ {tab:'inv',sel:'#n-inv',t:'Envanter',d:'Sahip olduğun rackler, altyapı, arızalı racklerin parça bedelleri ve yedek parça fiyat listesi burada.'},
+ {tab:'menu',sel:'#n-menu',t:'Menü',d:'Görevler, halka arz, başarımlar, cihaz kataloğu ve ayarlar. Şirket adını değiştirebilir, eğitimi tekrar başlatabilirsin.'},
+ {tab:'floor',sel:'.stage',t:'İlk hedefin',d:'Bir boş kareye rack kur, destek talebine dokunarak nakit topla, ilk müşteri sözleşmeni imzala. Bol şans!'}
+];
+function coachShow(){
+  const el=$('#coach');document.querySelectorAll('.coachHi').forEach(x=>x.classList.remove('coachHi'));
+  if(S.onb<1||S.onb>COACH.length){const fin=S.onb>COACH.length;if(fin){S.onb=99;toast('Rehber tamamlandı. İyi şanslar, '+(S.co||'patron')+'!','gold');}el.hidden=true;document.body.classList.remove('coachOn');save();return;}
+  const st=COACH[S.onb-1];$('#noc').classList.remove('open');$('#fac').classList.remove('open');
+  if(S.tab!==st.tab)setTab(st.tab);
+  document.body.classList.add('coachOn');el.hidden=false;const n=COACH.length,last=S.onb===n;
+  el.innerHTML='<div class="cs">Adım '+S.onb+' / '+n+'</div><h4>'+st.t+'</h4><p>'+st.d+'</p><div class="cb"><button class="btn ghost" data-a="coskip">Atla</button>'+(S.onb>1?'<button class="btn ghost" data-a="coback">Geri</button>':'')+'<button class="btn" data-a="conext">'+(last?'Bitir':'İleri')+'</button></div>';
+  const t=document.querySelector(st.sel);if(t){t.classList.add('coachHi');if(t.scrollIntoView)t.scrollIntoView({block:'nearest'});}
+}
 function doIPO(){
   const g=ipoGain();if(g<1)return;
-  const f=fresh();f.shares=S.shares+g;f.ipos=S.ipos+1;f.ach=S.ach;f.stats=S.stats;f.total=S.total;f.snd=S.snd;f.daily=S.daily;f.dq=S.dq;f.tut=false;
+  const f=fresh();f.shares=S.shares+g;f.ipos=S.ipos+1;f.ach=S.ach;f.stats=S.stats;f.total=S.total;f.snd=S.snd;f.daily=S.daily;f.dq=S.dq;f.tut=false;f.co=S.co;f.onb=99;
   f.cash=200+500*f.shares;S=f;calc();layoutDirty=true;closeModal();setTab('floor');save();
   toast('Halka arz tamam. Yeni başlangıç, kalıcı gelir çarpanıyla.','gold');
 }
@@ -1357,9 +1382,16 @@ function act(a,d,e){
     case 'imp':modal('<h2>Kaydı içe aktar</h2><p>Dışa aktardığın metni yapıştır. Mevcut ilerleme değişir.</p><textarea id="ta"></textarea><div class="btns"><button class="btn ghost" data-a="mx">Vazgeç</button><button class="btn" data-a="impgo">Yükle</button></div>');break;
     case 'impgo':{try{const s=parse(decodeURIComponent(escape(atob($('#ta').value.trim()))));if(!s)throw 0;S=s;calc();layoutDirty=true;closeModal();setTab('floor');save();toast('Kayıt yüklendi.','good');}catch(x){toast('Geçersiz kayıt metni.','bad');}break;}
     case 'rst':modal('<h2>Sıfırla</h2><p>Tüm ilerleme silinir, hisseler ve başarımlar dahil. Bu geri alınamaz.</p><div class="btns"><button class="btn ghost" data-a="mx">Vazgeç</button><button class="btn red" data-a="rstgo">Her şeyi sil</button></div>');break;
-    case 'rstgo':S=fresh();calc();layoutDirty=true;closeModal();setTab('floor');save();break;
+    case 'rstgo':S=fresh();calc();layoutDirty=true;closeModal();setTab('floor');save();showWelcome();break;
     case 'claim':{const g=+d.v;S.cash+=g;S.daily.day=d.day;closeModal();toast('Günlük ödül: +'+$$(g),'gold');beep(800,0.1);break;}
     case 'ok':closeModal();break;
+    case 'welcome':case 'welskip':{const v=($('#coin')?$('#coin').value:'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,24);S.co=v||'Garaj Veri Merkezi';closeModal();S.onb=a==='welskip'?99:1;hud();if(S.onb===1)coachShow();else toast('Hoş geldin, '+S.co+'. Menüden eğitimi istediğin zaman başlatabilirsin.','gold');save();break;}
+    case 'conext':S.onb++;coachShow();break;
+    case 'coback':S.onb=Math.max(1,S.onb-1);coachShow();break;
+    case 'coskip':S.onb=99;coachShow();break;
+    case 'tutor':S.onb=1;S.tut=false;coachShow();break;
+    case 'coedit':modal('<h2>Şirket adı</h2><input id="coin" maxlength="24" autocomplete="off" value="'+esc(S.co||'')+'"><div class="btns"><button class="btn ghost" data-a="mx">Vazgeç</button><button class="btn" data-a="cosave">Kaydet</button></div>');break;
+    case 'cosave':{const v=($('#coin').value||'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,24);if(v)S.co=v;closeModal();hud();save();break;}
   }
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#noc').classList.remove('open');$('#fac').classList.remove('open');if(S.sel>=0){S.sel=-1;renderSel();}}});
@@ -1367,7 +1399,8 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b||b.disabled)return;
   if(b.id==='modal')return;PRESS=false;act(b.dataset.a,b.dataset,e);hud();
 });
-$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal();});
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal'&&S.onb!==0)closeModal();});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='coin'){const b=document.querySelector('#mbox [data-a=welcome],#mbox [data-a=cosave]');if(b)b.click();}});
 
 /* ===================== BAŞLAT ===================== */
 let lastTick=performance.now(),started=false;
@@ -1396,6 +1429,7 @@ function start(data){
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.id===S.tab));
   lastTick=performance.now();started=true;
   render(true);hud();
+  if(S.onb===0)showWelcome();else if(S.onb>=1&&S.onb<99)coachShow();
   requestAnimationFrame(draw);
   setInterval(()=>{
     const now=performance.now();let dt=(now-lastTick)/1000;lastTick=now;
