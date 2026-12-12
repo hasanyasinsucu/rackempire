@@ -1172,7 +1172,7 @@ function renderInfra(){
   const kv=(a,b)=>'<div class="k"><span>'+a+'</span><span>'+b+'</span></div>';
   if(sub==='pow')sm=kv('Kapasite',fmt(C.supply)+' kW')+kv('Yük (PUE '+C.pue.toFixed(2)+')',fmt(C.load)+' kW')+kv('Üretim çarpanı','%'+Math.round(C.pThr*100))+kv('Elektrik faturası',$$(C.elec)+'/sn');
   if(sub==='cool')sm=kv('Soğutma kapasitesi',fmt(C.cool)+' kW')+kv('Isı yükü',fmt(C.kw)+' kW')+kv('Sıcaklık',S.temp.toFixed(1)+' °C')+kv('Üretim çarpanı','%'+Math.round(C.hThr*100));
-  if(sub==='net'){const s0=C.sites[S.cs];sm=kv('Hat kapasitesi',fmt(s0.up)+' Gbps')+kv('Anahtar kapasitesi',fmt(s0.fab)+' Gbps')+kv('Kullanılabilir',fmt(C.nc)+' Gbps')+kv('Talep',fmt(C.nd)+' Gbps')+kv('Üretim çarpanı','%'+Math.round(C.nThr*100));}
+  if(sub==='net'){const s0=C.sites[S.cs];sm=kv('Hat kapasitesi',fmt(s0.up)+' Gbps'+(S.ev.some(e=>e.k==='cut'&&e.sid===S.cs)?' (kesinti: yarıya düştü)':''))+kv('Anahtar kapasitesi',fmt(s0.fab)+' Gbps')+kv('Kullanılabilir',fmt(C.nc)+' Gbps'+(s0.fab<s0.up?' · darboğaz: anahtar':' · darboğaz: hat'))+kv('Talep',fmt(C.nd)+' Gbps')+kv('Üretim çarpanı','%'+Math.round(C.nThr*100));}
   if(sub==='sec')sm=kv('Güvenlik seviyesi',secLv()+' / 6')+kv('Saldırı engelleme şansı','%'+Math.round(Math.min(0.9,0.12*nS('soc')+(secLv()>=4?0.25:0))*100));
   if(sub==='fac')sm=kv('Salon',HALLS[nb('hall')].join(' x ')+' kare')+kv('Tier',['Yok','I','II','III','IV'][nb('tier')])+kv('Salon sayısı',S.sites.length+' / 5')+kv('Müşteri kapasitesi',custMax());
   if(sub==='reg')sm=kv('Açık bölge',REGS.filter(r=>nb(r.id)).length+' / '+REGS.length)+kv('Gelir bonusu','+%'+Math.round(regSum('rev')*100))+kv('Müşteri slotu','+'+regSum('slots'));
