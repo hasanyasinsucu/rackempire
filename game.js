@@ -754,6 +754,14 @@ function autoAdd(si,st,upd){
     if(cu.supply-cu.load<dk*C.pue||(cu.kw+dk)/Math.max(1e-9,cu.cool)>0.95||cu.nc-cu.nd<db)continue;
     let tile=-1;for(let t=0;t<NT&&tile<0;t++)if(st.cab[t]&&st.cab[t].u-cabUsed(st,t)>=u)tile=t;
     if(tile<0){
+      let bt=-1,bc=Infinity,bcd=null;
+      for(let t=0;t<NT;t++){const cb=st.cab[t];if(!cb)continue;const nx=CABS.find(x=>x.u>cb.u&&x.r<=rankIdx());if(!nx||nx.u-cabUsed(st,t)<u)continue;
+        const uc=Math.max(0,Math.ceil(nx.c*C.hw)-Math.floor(cb.inv*0.5));const same=st.racks.some(r=>r&&r.t===t&&r.k===k)?0:1e12;
+        if(same+uc<bc){bc=same+uc;bt=t;bcd=nx;}}
+      if(bt>=0){const uc=Math.max(0,Math.ceil(bcd.c*C.hw)-Math.floor(st.cab[bt].inv*0.5));
+        if(uc+c<=S.cash*0.5){S.cash-=uc;st.cab[bt].u=bcd.u;st.cab[bt].inv=Math.ceil(bcd.c*C.hw);tile=bt;toast('Kabin otomatik büyüdü: '+bcd.u+'U','good');}}
+    }
+    if(tile<0){
       const cd=CABS.filter(x=>x.r<=rankIdx()&&x.u>=u).sort((a,b)=>a.u-b.u)[0];if(!cd)continue;const cc=Math.ceil(cd.c*C.hw);if(cc+c>S.cash*0.5)continue;
       let ix=-1;for(let y=0;y<hr&&ix<0;y++)for(let x=0;x<hc;x++){if(!st.cab[y*MAXC+x]){ix=y*MAXC+x;break;}}
       if(ix<0)continue;S.cash-=cc;st.cab[ix]={u:cd.u,inv:cc};tile=ix;toast('Otomatik kabin kuruldu: '+cd.u+'U','good');
@@ -1416,7 +1424,7 @@ function renderStaff(){
     rows.push({k:'t'+t.id,c:'row'+(has?'':' lock'),h:'<div class="i"><h4>'+t.n+'</h4><p>'+t.d+(has?'':' Gerekli: '+STAFF.find(s=>s.id===t.st).n+'.')+'</p></div>'+(has?'<button class="btn alt" data-a="task" data-id="'+t.id+'"'+(cd>0||S.cash<c?' disabled':'')+'>Başlat<small '+ta('tc'+t.id,$$(c))+'></small><small '+ta('tk'+t.id,cd>0?dur(cd):(on?'aktif':'hazır'))+'></small></button>':'')});
   }
   if(S.r.auto1)rows.push({k:'aup',c:'row',h:'<div class="i"><h4>Otomatik yükseltme</h4><p>Talebi karşılanamayan hizmetlerde, güç, soğutma ve ağ payı yeterliyse her hizmet türünden en verimli racki sırayla yükseltir.</p></div><button class="btn ghost" data-a="tgl" data-id="upg">'+(S.auto.upg?'Açık':'Kapalı')+'</button>'});
-  if(S.r.auto1)rows.push({k:'aad',c:'row',h:'<div class="i"><h4>Otomatik rack ekleme</h4><p>Yükseltme yetmeyen ve talebi kapasiteyi aşan hizmetlere boş kareye yeni rack kurar.</p></div><button class="btn ghost" data-a="tgl" data-id="add">'+(S.auto.add?'Açık':'Kapalı')+'</button>'});
+  if(S.r.auto1)rows.push({k:'aad',c:'row',h:'<div class="i"><h4>Otomatik rack ekleme</h4><p>Yükseltme yetmeyen ve talebi kapasiteyi aşan hizmetlere cihaz ekler. Kabin doluysa önce büyütür, olmazsa yeni kabin kurar.</p></div><button class="btn ghost" data-a="tgl" data-id="add">'+(S.auto.add?'Açık':'Kapalı')+'</button>'});
   patch($('#slist'),rows);
 }
 function renderMenu(){

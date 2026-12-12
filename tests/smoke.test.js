@@ -103,8 +103,26 @@ setTimeout(()=>{try{
   const n0=S.cust.length;S.offers=[o];S.nextOffer=1e9;T.step(1.1);
   ok(hl>0.9&&S.cust.length===n0,'doluluk %90 ustundeyken otomatik imzalamaz '+hl.toFixed(2));
   S.cust=S.cust.filter(c=>c.id!=='hz');T.calc();}
+ // kabin otomatik buyur
+ {S=T.S;S.cash=1e13;S.rep=1e5;S.r.auto1=1;S.auto.add=true;S.auto.upg=false;const st=S.sites[S.cs];
+  const tl=st.cab.findIndex(c=>!c);T.buyCab(tl,0);T.placeDev(tl,'vps',undefined,'fill');
+  ok(T.cabUsed(st,tl)===12,'kabin dolu');
+  for(const x of st.cab.map((c,i)=>c?i:-1).filter(i=>i>=0&&i!==tl)){const cb=st.cab[x];cb.u=Math.max(cb.u,12);for(const di of T.tDevs(st,x)){}}
+  S.cust.push({id:'ex',name:'E',s:'ecom',k:'vps',nd:1e7,mult:1,sla:.5,sat:70});T.calc();
+  for(let i=0;i<st.cab.length;i++)if(st.cab[i]&&i!==tl){const f=st.cab[i].u-T.cabUsed(st,i);if(f>0)T.placeDev(i,'store',undefined,'fill');}
+  const c0=st.cab[tl].u;T.autoUp();
+  ok(st.cab[tl].u>c0||st.cab.filter(Boolean).length>1,'doluyken kabin buyur veya yenisi kurulur '+c0+'->'+st.cab[tl].u);
+  S.cust=S.cust.filter(c=>c.id!=='ex');T.calc();}
+ // kabin buyumesi (izole salon)
+ {S=T.S;S.cash=1e13;S.rep=1e5;S.r.auto1=1;S.auto.add=true;S.auto.upg=false;S.r.virt=1;
+  T.buyItem('site');const ni=S.sites.length-1;T.switchSite(ni);S=T.S;const st=S.sites[S.cs];
+  for(let q=0;q<4;q++)T.prepInfra('vps');T.buyCab(0,0);T.placeDev(0,'vps',undefined,'fill');
+  S.cust.push({id:'ex2',name:'E',s:'ecom',k:'vps',nd:1e7,mult:1,sla:.5,sat:70});T.calc();
+  const c0=st.cab[0].u;for(const r of st.racks)if(r&&r.k==='vps')r.br=true;T.calc();T.autoUp();ok(st.cab[0].u>c0,'dolu kabin otomatik buyur '+c0+'->'+st.cab[0].u);
+  S.cust=S.cust.filter(c=>c.id!=='ex2');T.switchSite(0);S=T.S;T.calc();}
+ const S0n=T.S.sites.length;
  // save roundtrip
- const raw=T.ser();const s2=T.parse(raw);ok(s2.sites.length===4&&s2.racks===s2.sites[s2.cs].racks,'kayıt gidiş-dönüş');console.log('roundtrip sites',s2.sites.length,'racks alias',s2.racks===s2.sites[s2.cs].racks,'hasRacksTop',raw.includes('"racks":[')&&JSON.parse(raw).racks===undefined);
+ const raw=T.ser();const s2=T.parse(raw);ok(s2.sites.length===S0n&&s2.racks===s2.sites[s2.cs].racks,'kayıt gidiş-dönüş');console.log('roundtrip sites',s2.sites.length,'racks alias',s2.racks===s2.sites[s2.cs].racks,'hasRacksTop',raw.includes('"racks":[')&&JSON.parse(raw).racks===undefined);
  T.S.run=1e9;T.doIPO();ok(T.S.shares>0,'halka arz hisse vermedi');console.log('ipo ok',T.S.shares,T.S.sites.length);
  }catch(e){console.log('EXC',e.stack);fail=1}
  const bad=errs.length||fail;console.log(errs.join('\n')||'no page errors');console.log(bad?'FAIL':'OK');process.exit(bad?1:0);},600);
