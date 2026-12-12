@@ -30,15 +30,14 @@
 <div id="toasts"></div>
 <main id="main">
   <section class="panel on" id="p-floor">
+    <aside id="feed" class="feed" aria-label="Bildirim akışı"><div class="fh"><h4>Akış</h4><span class="muted">canlı bildirimler</span></div><div id="feedl"></div></aside>
+    <div class="fl-l">
     <div class="pills" id="sb1" hidden></div>
-    <div id="seas" class="adv ok" hidden><span id="seast"></span><button class="x" data-a="dis" data-w="seas" aria-label="Kapat">✕</button></div>
-    <div id="adv" class="adv" data-a="advgo"><span id="advt"></span><button class="x" data-a="dis" data-w="adv" aria-label="Kapat">✕</button></div>
     <div id="tut" class="tut" hidden>
       <b>Başlangıç rehberi</b>
       <ol><li>Boş bir kareye dokun, rack kur.</li><li>Müşteriler sekmesinden sözleşme imzala.</li><li>Güç, ısı ve ağ göstergelerini yeşil tut.</li><li>Altın baloncukları kaçırma.</li></ol>
       <button class="btn ghost" data-a="tutx">Anladım</button>
     </div>
-    <div id="evs"></div>
     <div class="layers" id="layers"><button data-a="layer" data-l="rack" class="on">Rack</button><button data-a="layer" data-l="pow">⚡ Güç</button><button data-a="layer" data-l="cool">❄ Soğutma</button><button data-a="layer" data-l="net">🌐 Ağ</button><button data-a="layer" data-l="fire">🔥 Yangın</button></div>
     <div class="stage"><canvas id="cv" aria-label="Veri merkezi salonu"></canvas></div>
     <div class="tools">
@@ -60,6 +59,7 @@
       <div class="lg"><span style="color:var(--cy)">Net gelir</span><span style="color:var(--am)">Güç yükü</span><span style="color:var(--rd)">Sıcaklık</span></div>
       <canvas id="nc" aria-label="Canlı izleme grafiği"></canvas>
       <div class="lg" style="margin-top:8px"><span class="muted">Olay günlüğü</span></div><div id="nlog"></div></div>
+      </div>
   </section>
   <section class="panel" id="p-infra"><div class="pills" id="sb2" hidden></div><div class="pills" id="ipills"></div><div id="isum"></div><div id="ilist"></div></section>
   <section class="panel" id="p-res"><div id="rsum"></div><div id="rlist"></div></section>

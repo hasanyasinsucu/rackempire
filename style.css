@@ -151,3 +151,35 @@ textarea{width:100%;height:110px;background:#0a121a;color:var(--tx);border:1px s
 .drawer.wide{width:min(560px,94vw)}
 #fc{display:block;width:100%;border-radius:8px;background:#0a1017}
 @media (min-width:720px){.drawer.wide{width:min(600px,56vw)}}
+
+/* Bildirim akışı */
+.feed{background:var(--pn);border:1px solid var(--ln);border-radius:10px;margin-bottom:10px;overflow:hidden}
+.fh{display:flex;align-items:baseline;gap:8px;padding:8px 12px;border-bottom:1px solid var(--ln)}
+.fh h4{font:700 14px var(--fd)}.fh .muted{font-size:11px}
+#feedl{max-height:176px;overflow-y:auto;overscroll-behavior:contain}
+.post{display:flex;gap:10px;padding:9px 12px;border-bottom:1px solid #1b2a3a}
+.post:last-child{border-bottom:0}
+.post .av{flex:none;width:34px;height:34px;border-radius:50%;background:#14212f;border:1px solid var(--ln);display:grid;place-items:center;font-size:17px}
+.post .pb{flex:1;min-width:0;cursor:default}
+.post .pb[data-a]{cursor:pointer}
+.post .ph{display:flex;align-items:center;gap:6px;font-size:12.5px}
+.post .ph b{font-weight:700}.post .hd,.post .pt{color:var(--mu);font-size:12px}
+.post .sp{flex:1}
+.post .tm{font:600 12px var(--fm);color:var(--am)}
+.post .px{font-size:13px;line-height:1.4;margin-top:2px;overflow-wrap:anywhere}
+.post .px .muted{color:var(--mu)}
+.post .pa{margin-top:6px}
+.post .pa .btn{min-width:0;padding:6px 12px;min-height:32px}
+.post .x{width:24px;height:24px;border-radius:6px;background:transparent;border:0;color:var(--mu);font-size:13px;padding:0}
+.post.bad{background:#2a15171f;box-shadow:inset 3px 0 0 #d9574c}.post.bad .av{border-color:#7a2f2a}
+.post.good{box-shadow:inset 3px 0 0 #3fbf8a}.post.gold{box-shadow:inset 3px 0 0 var(--am)}
+.post.ok{box-shadow:inset 3px 0 0 #3fbf8a}.post.warn{box-shadow:inset 3px 0 0 var(--am)}
+@media (min-width:720px){
+  #p-floor{max-width:none}
+  #p-floor.on{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+  .fl-l{grid-column:1;grid-row:1;min-width:0}
+  .feed{grid-column:2;grid-row:1;position:sticky;top:0;margin-bottom:0}
+  #feedl{max-height:calc(100vh - 230px)}
+  body.selOpen #main{padding-right:24px}
+  #toasts{display:none}
+}
