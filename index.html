@@ -39,6 +39,7 @@
       <button class="btn ghost" data-a="tutx">Anladım</button>
     </div>
     <div id="evs"></div>
+    <div class="layers" id="layers"><button data-a="layer" data-l="rack" class="on">Rack</button><button data-a="layer" data-l="pow">⚡ Güç</button><button data-a="layer" data-l="cool">❄ Soğutma</button><button data-a="layer" data-l="net">🌐 Ağ</button><button data-a="layer" data-l="fire">🔥 Yangın</button></div>
     <div class="stage"><canvas id="cv" aria-label="Veri merkezi salonu"></canvas></div>
     <div class="tools">
       <div class="selhd"><h4>Araçlar</h4><span class="muted">hızlı işlemler</span></div>
@@ -48,10 +49,13 @@
       </div>
       <div class="acts">
         <button class="btn ghost" data-a="noc">📊 NOC panosu</button>
+        <button class="btn ghost" data-a="fac">🏭 Tesis kesiti</button>
         <button class="btn red" id="bRep" data-a="repall" hidden></button>
       </div>
     </div>
+    <div id="layerinfo" class="layerinfo" hidden></div>
     <div id="sel"></div>
+    <div class="sum drawer wide" id="fac"><div class="selhd"><h4>Tesis kesiti</h4><span class="muted">satın aldıkların</span><button class="btn ghost" data-a="facx" style="min-height:30px;width:32px;padding:0;min-width:0">✕</button></div><div style="margin-top:8px"><canvas id="fc" aria-label="Tesis kesiti"></canvas></div><div class="muted" style="font-size:12px;margin-top:6px">Güç, soğutma, ağ ve yangın ekipmanların burada görünür. Bir altyapı satın aldıkça kesit büyür.</div></div>
     <div class="sum drawer" id="noc"><div class="selhd"><h4>NOC panosu</h4><span class="muted">son 3 dakika</span><button class="btn ghost" data-a="nocx" style="min-height:30px;width:32px;padding:0;min-width:0">✕</button></div>
       <div class="lg"><span style="color:var(--cy)">Net gelir</span><span style="color:var(--am)">Güç yükü</span><span style="color:var(--rd)">Sıcaklık</span></div>
       <canvas id="nc" aria-label="Canlı izleme grafiği"></canvas>

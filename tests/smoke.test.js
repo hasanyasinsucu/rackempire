@@ -5,7 +5,7 @@ h=h.replace('<link rel="stylesheet" href="style.css">','<style>'+fs.readFileSync
 const legacy=JSON.stringify({v:1,cash:5000,rp:100,rep:50,t:900,run:1e5,total:1e5,shares:0,ipos:0,racks:Array.from({length:60},(_,i)=>i<3?{k:'host',l:5,br:false,inv:300}:null),b:{trafo:3,crac:2,hall:2,tier:1,transit:1,mkt:2},r:{virt:1,aisle:1},st:{tech:1},offers:[{id:'o1',s:'ec',name:'Eski Pazar',nd:2,mult:1.2,sla:.85,fee:100,exp:99999}],cust:[{id:'c1',name:'Eski Oyun',s:'gm',nd:1,mult:1.4,sla:.88,sat:70}],ev:[],ach:{},stats:{clicks:3},temp:25,last:Date.now()-60000,lastNet:10,lastRp:0.1,daily:{day:'2020-1-1',streak:2}});
 const errs=[];let fail=0;const ok=(c,m)=>{if(!c){console.log('ASSERT FAIL:',m);fail=1;}};
 const dom=new JSDOM(h,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/',beforeParse(w){w.__RACK_TEST=true;
- w.HTMLCanvasElement.prototype.getContext=()=>new Proxy({},{get:(t,k)=>k==='measureText'?()=>({width:5}):()=>{},set:()=>true});
+ w.HTMLCanvasElement.prototype.getContext=()=>new Proxy({},{get:(t,k)=>k==='measureText'?()=>({width:5}):(k==='createLinearGradient'||k==='createRadialGradient')?()=>({addColorStop(){}}):()=>{},set:()=>true});
  w.localStorage.setItem('rack_imparatorlugu_v1',legacy);
  w.addEventListener('error',e=>errs.push('ERR '+e.message));}});
 const w=dom.window;
@@ -30,7 +30,7 @@ setTimeout(()=>{try{
  T.switchSite(0);
  for(const k of Object.keys(w.__T.TYPES))T.placeRack(5,k);
  for(let i=0;i<3000;i++){T.step(0.2);if(i%500==0)for(const o of S.offers)T.signOffer(o.id);}
- for(const k of ['outage','heat','ddos','fire','fail','ransom','vip','audit','grant']){T.startEv(k);}
+ for(const k of ['outage','heat','ddos','cut','fire','fail','ransom','vip','audit','grant']){T.startEv(k);}
  for(let i=0;i<600;i++)T.step(0.2);
  console.log('C.sites',T.C.sites.map(s=>s.n+':'+s.q.toFixed(2)).join(' '),'net',T.C.net.toFixed(1),'svc',Object.keys(T.C.svc).length);
  for(const tab of ['floor','infra','res','cust','staff','menu']){w.document.querySelector('#n-'+tab).click();T.render(true);T.hud();}
