@@ -660,12 +660,20 @@ const acc={m:0,s:0,a:0,c:0,h:0,z:0};
 function autoUp(){
   for(let si=0;si<S.sites.length;si++){
     const st=S.sites[si];
-    for(let n=0;n<3;n++){
-      const sc=C.sites[si];if(!sc||sc.pThr<1||sc.heatR>0.95||sc.nThr<1)break;
+    for(let n=0;n<5;n++){
+      const cu=C.sites[si];if(!cu)break;
       let best=-1,bs=Infinity;
       for(let i=0;i<st.racks.length;i++){const r=st.racks[i];if(!r||r.br||r.l>=MAXLV)continue;
-        const c=upCost(r.k,r.l,r.m),g=rOut(r.k,r.l+1,r.m)-rOut(r.k,r.l,r.m);const s2=c/g;if(s2<bs&&c<=S.cash*0.25&&c/(g*C.G*0.7)<=900){bs=s2;best=i;}}
-      if(best<0)break;upgrade(best,1,st);calc();
+        const T=TYPES[r.k];
+        if(!T.crypto){const sv=C.svc[r.k];if(!sv||sv.load<0.9)continue;}
+        const c=upCost(r.k,r.l,r.m);if(c>S.cash*0.4)continue;
+        const g=rOut(r.k,r.l+1,r.m)-rOut(r.k,r.l,r.m);if(g<=0)continue;
+        if(c/(g*C.G*0.7)>3600)continue;
+        const dk=rKW(r.k,r.l+1,r.m)-rKW(r.k,r.l,r.m),db=rBW(r.k,r.l+1,r.m)-rBW(r.k,r.l,r.m);
+        if(cu.supply-cu.load<dk*C.pue||(cu.kw+dk)/Math.max(1e-9,cu.cool)>0.95||cu.nc-cu.nd<db)continue;
+        const sc=c/g*(T.crypto?1.5:1);if(sc<bs){bs=sc;best=i;}}
+      if(best<0)break;
+      const b4=st.racks[best].l;upgrade(best,1,st);calc();if(st.racks[best].l===b4)break;
     }
   }
 }
@@ -1243,7 +1251,7 @@ function renderStaff(){
     const on=t.id==='maint'?S.t<S.bf.maint:t.id==='sprint'?S.t<S.bf.sprint:t.id==='pen'?S.t<S.bf.pen:false;
     rows.push({k:'t'+t.id,c:'row'+(has?'':' lock'),h:'<div class="i"><h4>'+t.n+'</h4><p>'+t.d+(has?'':' Gerekli: '+STAFF.find(s=>s.id===t.st).n+'.')+'</p></div>'+(has?'<button class="btn alt" data-a="task" data-id="'+t.id+'"'+(cd>0||S.cash<c?' disabled':'')+'>Başlat<small '+ta('tc'+t.id,$$(c))+'></small><small '+ta('tk'+t.id,cd>0?dur(cd):(on?'aktif':'hazır'))+'></small></button>':'')});
   }
-  if(S.r.auto1)rows.push({k:'aup',c:'row',h:'<div class="i"><h4>Otomatik yükseltme</h4><p>Güç, ısı ve ağ güvendeyken en verimli racki yükseltir.</p></div><button class="btn ghost" data-a="tgl" data-id="upg">'+(S.auto.upg?'Açık':'Kapalı')+'</button>'});
+  if(S.r.auto1)rows.push({k:'aup',c:'row',h:'<div class="i"><h4>Otomatik yükseltme</h4><p>Talebi karşılanamayan hizmetlerde, güç, soğutma ve ağ payı yeterliyse en verimli racki yükseltir.</p></div><button class="btn ghost" data-a="tgl" data-id="upg">'+(S.auto.upg?'Açık':'Kapalı')+'</button>'});
   patch($('#slist'),rows);
 }
 function renderMenu(){
@@ -1456,6 +1464,6 @@ function start(data){
   addEventListener('resize',()=>{layoutDirty=true;});
   window.claude?.hot?.snapshot?.(()=>{S.last=Date.now();S.lastNet=C.net||0;return {save:ser()};});
 }
-if(window.__RACK_TEST)window.__T={get S(){return S},get C(){return C},step,act,calc,genOffer,startEv,render,hud,buyItem,placeRack,moveRack,upgrade,signOffer,doRes,hire,planPrep,prepInfra,tradePlan,tradeIn,switchSite,genQuests,qClaim,claimable,qProg,cashPerRP,updSeason,get SEAS(){return SEAS},ser,parse,SEASONS,doIPO,checkAch,BUY,renderSel,TYPES};
+if(window.__RACK_TEST)window.__T={get S(){return S},get C(){return C},step,act,calc,genOffer,startEv,render,hud,buyItem,placeRack,moveRack,autoUp,upgrade,signOffer,doRes,hire,planPrep,prepInfra,tradePlan,tradeIn,switchSite,genQuests,qClaim,claimable,qProg,cashPerRP,updSeason,get SEAS(){return SEAS},ser,parse,SEASONS,doIPO,checkAch,BUY,renderSel,TYPES};
 if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data??{});
 })();

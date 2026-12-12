@@ -67,6 +67,13 @@ setTimeout(()=>{try{
   S.sel=from;T.moveRack(from,to);ok(S.racks[to]===rk&&!S.racks[from]&&S.sel===to,'rack bos kareye tasinir');
   const other={k:'host',l:1,br:false,inv:5};S.racks[from]=other;T.moveRack(to,from);ok(S.racks[from]===rk&&S.racks[to]===other,'dolu kareyle yer degistirir');
   ok(st.racks===S.racks,'ayni salon dizisi korunur');}
+ // otomatik yukseltme
+ {S=T.S;S.cash=1e9;S.r.auto1=1;S.auto.upg=true;const st=S.sites[S.cs];const hs=()=>st.racks.filter(r=>r&&r.k==='host').reduce((a,r)=>a+r.l,0);
+  S.cust.push({id:'ax',name:'X',s:'ecom',k:'host',nd:1e4,mult:1,sla:.5,sat:70});T.calc();
+  ok(T.C.svc.host.load>0.9,'talep kapasiteyi asar '+T.C.svc.host.load.toFixed(2));
+  const l0=hs();T.autoUp();ok(hs()>l0,'otomatik yukseltme talep varken rack yukseltir '+l0+'->'+hs());
+  S.cust=S.cust.filter(c=>c.id!=='ax');T.calc();const sv=Object.values(T.C.svc).every(x=>x.load<0.9);
+  if(sv){const t0=st.racks.reduce((a,r)=>a+(r?r.l:0),0);T.autoUp();ok(st.racks.reduce((a,r)=>a+(r?r.l:0),0)>=t0,'talep yokken sadece kripto yukselir');}}
  // save roundtrip
  const raw=T.ser();const s2=T.parse(raw);ok(s2.sites.length===3&&s2.racks===s2.sites[s2.cs].racks,'kayıt gidiş-dönüş');console.log('roundtrip sites',s2.sites.length,'racks alias',s2.racks===s2.sites[s2.cs].racks,'hasRacksTop',raw.includes('"racks":[')&&JSON.parse(raw).racks===undefined);
  T.S.run=1e9;T.doIPO();ok(T.S.shares>0,'halka arz hisse vermedi');console.log('ipo ok',T.S.shares,T.S.sites.length);
