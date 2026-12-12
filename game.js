@@ -1238,7 +1238,32 @@ function renderMenu(){
   patch(st,[{k:'set',c:'sum',h:'<div class="selhd"><h4>Ayarlar</h4></div><div class="upr" style="grid-template-columns:1fr 1fr"><button class="btn ghost" data-a="exp">Kaydı dışa aktar</button><button class="btn ghost" data-a="imp">Kaydı içe aktar</button><button class="btn ghost" data-a="snd">Ses: '+(S.snd?'açık':'kapalı')+'</button><button class="btn ghost" data-a="rst">Sıfırla</button></div><p class="muted" style="margin-top:8px">Oyun bu tarayıcıya otomatik kaydedilir. Başka cihaza taşımak için dışa aktar.</p>'},
     {k:'stat',c:'sum',h:'<div class="selhd"><h4>İstatistikler</h4></div>'+[['Toplam kazanç',$$(S.total)],['Çözülen talep',S.stats.clicks],['Toplanan baloncuk',S.stats.bubbles],['Onarım',S.stats.repairs],['Engellenen saldırı',S.stats.blocked],['İmzalanan sözleşme',S.stats.signed],['Halka arz',S.ipos]].map(x=>'<div class="k" style="display:flex;justify-content:space-between;font:12px var(--fm);padding:2px 0"><span class="muted">'+x[0]+'</span><span>'+x[1]+'</span></div>').join('')}]);
 }
-const RENDER={floor:renderFloor,infra:renderInfra,res:renderRes,cust:renderCust,staff:renderStaff,menu:renderMenu};
+let INVS=-1;
+function renderInv(){
+  Object.keys(FILL).forEach(k=>delete FILL[k]);Object.keys(TXT).forEach(k=>delete TXT[k]);
+  const sites=INVS<0?S.sites:[S.sites[INVS]||S.sites[0]];const kv=(a,b)=>'<div class="k"><span>'+a+'</span><span>'+b+'</span></div>';
+  setH('#invp',S.sites.length>1?'<button data-a="invs" data-i="-1" class="'+(INVS<0?'on':'')+'">Tüm salonlar</button>'+S.sites.map((s,i)=>'<button data-a="invs" data-i="'+i+'" class="'+(INVS===i?'on':'')+'">'+esc(s.n)+'</button>').join(''):'');
+  $('#invp').hidden=S.sites.length<2;
+  const grp={};let nR=0,cap=0,inv=0,kw=0,bw=0,out=0,brk=0,lv=0;
+  for(const st of sites){const [c,r]=HALLS[st.b.hall|0];cap+=c*r;
+    for(const rk of st.racks){if(!rk)continue;nR++;inv+=rk.inv;lv+=rk.l;if(rk.br)brk++;
+      const M=CAT.models[rk.k],mi=rk.m===undefined?M.std:rk.m,key=rk.k+':'+mi;const g2=grp[key]||(grp[key]={k:rk.k,mi,n:0,l:0,o:0,kw:0,inv:0,br:0});
+      g2.n++;g2.l+=rk.l;g2.inv+=rk.inv;if(rk.br)g2.br++;else{g2.o+=rOut(rk.k,rk.l,rk.m)*C.G;g2.kw+=rKW(rk.k,rk.l,rk.m);kw+=rKW(rk.k,rk.l,rk.m);bw+=rBW(rk.k,rk.l,rk.m);out+=rOut(rk.k,rk.l,rk.m)*C.G;}}}
+  const own=(it)=>PS.has(it.id)?sites.reduce((s,t)=>s+(t.b[it.id]|0),0):(S.b[it.id]|0);
+  let infV=0;const irows=[];
+  for(const it of BUY){const n=own(it);if(!n)continue;let sp=0;
+    if(PS.has(it.id)){for(const st of sites){const m=st.b[it.id]|0;for(let j=0;j<m;j++)sp+=it.c(j);}}else for(let j=0;j<n;j++)sp+=it.c(j);
+    infV+=sp;const dn=CAT.infra[it.id],dv=dn&&CAT.devs[dn];const dk=DEVKW[it.id];
+    irows.push({k:'i'+it.id,c:'row',h:'<div class="i"><h4>'+it.n+' <em>x'+n+'</em></h4><p>'+(dv?esc(dv.name)+' · '+esc(dv.cls)+'<br>':'')+(dk?'Çekilen güç '+fmt(dk*n)+' kW · ':'')+'Yatırım '+$$(sp)+'</p></div>'});}
+  const rows=[{k:'sum',c:'sum',h:'<div class="selhd"><h4>Envanter</h4><span class="tag">'+nR+' / '+cap+' rack</span></div>'+kv('Toplam rack seviyesi',fmt(lv))+kv('Rack yatırımı',$$(inv))+kv('Satış değeri (%50)',$$(Math.floor(inv*0.5)))+kv('Altyapı yatırımı',$$(infV))+kv('Rack gücü',fmt(kw)+' kW')+kv('Rack ağ talebi',fmt(bw)+' Gbps')+kv('Rack üretimi',$$(out)+'/sn')+kv('Arızalı rack',brk)}];
+  const keys=Object.keys(grp).sort((a,b)=>grp[b].inv-grp[a].inv);
+  rows.push({k:'h1',c:'sum',h:'<div class="selhd"><h4>Rackler</h4><span class="muted">model bazında</span></div>'+(keys.length?'':'<p class="muted">Henüz rack yok.</p>')});
+  for(const key of keys){const x=grp[key],M=CAT.models[x.k],m=M.l[x.mi],dv=CAT.devs[m.d];
+    rows.push({k:'r'+key,c:'row',h:'<div class="i"><h4>'+esc(dv.br+' '+dv.m)+' <em>x'+x.n+'</em></h4><p>'+TYPES[x.k].n+' · '+m.t+(x.br?' · <b class="nok">'+x.br+' arızalı</b>':'')+'<br>Ortalama seviye '+(x.l/x.n).toFixed(1)+' · '+fmt(x.kw)+' kW · üretim '+$$(x.o)+'/sn<br>Yatırım '+$$(x.inv)+' · '+dv.u+'U · garanti '+dv.wy+' yıl</p></div>'});}
+  rows.push({k:'h2',c:'sum',h:'<div class="selhd"><h4>Altyapı</h4><span class="muted">satın alınanlar</span></div>'+(irows.length?'':'<p class="muted">Henüz altyapı satın alınmadı.</p>')});
+  patch($('#invl'),rows.concat(irows));
+}
+const RENDER={inv:renderInv,floor:renderFloor,infra:renderInfra,res:renderRes,cust:renderCust,staff:renderStaff,menu:renderMenu};
 function render(force){
   RENDER[S.tab]();
   if(S.tab==='floor')renderSel();
@@ -1267,6 +1292,7 @@ function doIPO(){
 function act(a,d,e){
   switch(a){
     case 'tab':setTab(d.id);break;
+    case 'invs':INVS=+d.i;renderInv();break;
     case 'desel':S.sel=-1;renderSel();break;
     case 'layer':LAYER=d.l;layoutDirty=true;renderLayers();break;
     case 'fac':S.sel=-1;renderSel();$('#noc').classList.remove('open');{const f=$('#fac');f.style.top=($('#hud').offsetHeight+8)+'px';f.classList.add('open');}break;
