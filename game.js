@@ -259,7 +259,7 @@ let S,C={G:1,hw:1,load:0,cap:0};
 function fresh(){
   const racks=new Array(MAXC*MAXR).fill(null);racks[0]={k:'host',l:1,br:false,inv:40};
   return {v:1,cash:200,rp:0,rep:0,t:0,run:0,total:0,shares:0,ipos:0,racks,sites:[{n:SITEN[0],racks,b:{},temp:22,lf:0}],cs:0,dq:{day:'',list:[]},b:{},r:{},st:{},offers:[],cust:[],ev:[],ach:{},
-    stats:{clicks:0,bubbles:0,repairs:0,blocked:0,signed:0,sold:0,ups:0,res:0},oc:{until:0,cd:0},auto:{upg:true,sign:true},tk:{},bf:{maint:0,sprint:0,pen:0},
+    stats:{clicks:0,bubbles:0,repairs:0,blocked:0,signed:0,sold:0,ups:0,res:0},oc:{until:0,cd:0},auto:{upg:true,sign:true,add:true},tk:{},bf:{maint:0,sprint:0,pen:0},
     last:Date.now(),daily:{day:'',streak:0},snd:false,temp:22,cp:1,ep:1,nextEv:150,nextOffer:6,nextBubble:60,sel:-1,tab:'floor',sub:'pow',tut:false,co:'',onb:0,lastNet:0,lastRp:0,techAcc:0};
 }
 function parse(raw){
@@ -659,7 +659,7 @@ function step(dt){
 const acc={m:0,s:0,a:0,c:0,h:0,z:0};
 function autoUp(){
   for(let si=0;si<S.sites.length;si++){
-    const st=S.sites[si];
+    const st=S.sites[si];const upd=new Set();
     for(let pass=0;pass<3;pass++){
       const ks=[...new Set(st.racks.filter(r=>r&&!r.br&&r.l<MAXLV).map(r=>r.k))];
       ks.sort((a,b)=>(TYPES[a].crypto?0:C.svc[a].load)<(TYPES[b].crypto?0:C.svc[b].load)?1:-1);
@@ -677,10 +677,26 @@ function autoUp(){
           if(cu.supply-cu.load<dk*C.pue||(cu.kw+dk)/Math.max(1e-9,cu.cool)>0.95||cu.nc-cu.nd<db)continue;
           const sc=c/g;if(sc<bs){bs=sc;best=i;}}
         if(best<0)continue;
-        const b4=st.racks[best].l;upgrade(best,1,st);calc();if(st.racks[best].l>b4)did++;
+        const b4=st.racks[best].l;upgrade(best,1,st);calc();if(st.racks[best].l>b4){did++;upd.add(k);}
       }
       if(!did)break;
     }
+    if(S.auto.add)autoAdd(si,st,upd);
+  }
+}
+function autoAdd(si,st,upd){
+  const [hc,hr]=HALLS[(PS.has('hall')?st.b:S.b).hall|0];let added=0;
+  for(const k of TORDER){
+    if(added>=2)break;const T=TYPES[k];
+    if(T.crypto||upd.has(k)||!unlocked(k))continue;const sv=C.svc[k];if(!sv||sv.load<1)continue;
+    const M=mm(k);if(M.r>rankIdx())continue;const cu=C.sites[si];if(!cu)break;
+    const c=Math.ceil(T.cost*M.c*C.hw);if(c>S.cash*0.4)continue;
+    const g=rOut(k,1,undefined);if(g<=0||c/(g*C.G*0.7)>3600)continue;
+    const dk=rKW(k,1,undefined),db=rBW(k,1,undefined);
+    if(cu.supply-cu.load<dk*C.pue||(cu.kw+dk)/Math.max(1e-9,cu.cool)>0.95||cu.nc-cu.nd<db)continue;
+    let ix=-1;for(let y=0;y<hr&&ix<0;y++)for(let x=0;x<hc;x++){if(!st.racks[y*MAXC+x]){ix=y*MAXC+x;break;}}
+    if(ix<0)break;
+    S.cash-=c;st.racks[ix]={k,l:1,br:false,inv:c};added++;toast('Otomatik rack eklendi: '+T.n+' ('+$$(c)+')','good');calc();
   }
 }
 function autoSign(){
@@ -1258,6 +1274,7 @@ function renderStaff(){
     rows.push({k:'t'+t.id,c:'row'+(has?'':' lock'),h:'<div class="i"><h4>'+t.n+'</h4><p>'+t.d+(has?'':' Gerekli: '+STAFF.find(s=>s.id===t.st).n+'.')+'</p></div>'+(has?'<button class="btn alt" data-a="task" data-id="'+t.id+'"'+(cd>0||S.cash<c?' disabled':'')+'>Başlat<small '+ta('tc'+t.id,$$(c))+'></small><small '+ta('tk'+t.id,cd>0?dur(cd):(on?'aktif':'hazır'))+'></small></button>':'')});
   }
   if(S.r.auto1)rows.push({k:'aup',c:'row',h:'<div class="i"><h4>Otomatik yükseltme</h4><p>Talebi karşılanamayan hizmetlerde, güç, soğutma ve ağ payı yeterliyse her hizmet türünden en verimli racki sırayla yükseltir.</p></div><button class="btn ghost" data-a="tgl" data-id="upg">'+(S.auto.upg?'Açık':'Kapalı')+'</button>'});
+  if(S.r.auto1)rows.push({k:'aad',c:'row',h:'<div class="i"><h4>Otomatik rack ekleme</h4><p>Yükseltme yetmeyen ve talebi kapasiteyi aşan hizmetlere boş kareye yeni rack kurar.</p></div><button class="btn ghost" data-a="tgl" data-id="add">'+(S.auto.add?'Açık':'Kapalı')+'</button>'});
   patch($('#slist'),rows);
 }
 function renderMenu(){

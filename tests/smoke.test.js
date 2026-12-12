@@ -81,6 +81,14 @@ setTimeout(()=>{try{
   T.calc();const sum=k=>st.racks.filter(r=>r&&r.k===k).reduce((a,r)=>a+r.l,0);const b=['host','vps','store'].map(sum);
   T.autoUp();const a2=['host','vps','store'].map(sum);ok(a2.every((v,i)=>v>b[i]),'ayni anda farkli turler yukselir '+b+' -> '+a2);
   S.cust=S.cust.filter(c=>!c.id.startsWith('ay'));T.calc();}
+ // otomatik rack ekleme
+ {S=T.S;S.cash=1e9;S.r.auto1=1;S.auto.add=true;const st=S.sites[S.cs];
+  for(let i=0;i<st.racks.length;i++)if(st.racks[i]&&st.racks[i].k==='cdn')st.racks[i]=null;
+  S.cust.push({id:'az',name:'Z',s:'ecom',k:'vps',nd:1e6,mult:1,sla:.5,sat:70});T.calc();
+  for(const r of st.racks)if(r&&r.k==='vps')r.l=250;T.calc();
+  const n0=st.racks.filter(Boolean).length;T.autoUp();const n1=st.racks.filter(Boolean).length;ok(n1>n0,'seviye tavanindaki hizmete otomatik rack eklenir '+n0+'->'+n1);
+  S.auto.add=false;T.autoUp();ok(st.racks.filter(Boolean).length===n1,'kapaliyken rack eklenmez');
+  S.cust=S.cust.filter(c=>c.id!=='az');T.calc();}
  // save roundtrip
  const raw=T.ser();const s2=T.parse(raw);ok(s2.sites.length===3&&s2.racks===s2.sites[s2.cs].racks,'kayıt gidiş-dönüş');console.log('roundtrip sites',s2.sites.length,'racks alias',s2.racks===s2.sites[s2.cs].racks,'hasRacksTop',raw.includes('"racks":[')&&JSON.parse(raw).racks===undefined);
  T.S.run=1e9;T.doIPO();ok(T.S.shares>0,'halka arz hisse vermedi');console.log('ipo ok',T.S.shares,T.S.sites.length);
