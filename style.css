@@ -183,3 +183,11 @@ textarea{width:100%;height:110px;background:#0a121a;color:var(--tx);border:1px s
   body.selOpen #main{padding-right:24px}
   #toasts{display:none}
 }
+
+/* Doluluk göstergesi: müşteri ve organik ayrımı */
+.bar.split{position:relative}
+.bar.split>i{position:absolute;left:0;top:0;border-radius:0}
+.bar.split>#gUo{background:#6e7f94;opacity:.95}
+.gl .gs{font-weight:400;opacity:.7;font-size:9px;letter-spacing:0}
+#gUv em{font-style:normal}#gUv .org{color:#9fb0c4}
+#gUv{white-space:nowrap!important;font-size:10.5px}

@@ -344,13 +344,13 @@ function calc(){
   });
   const q=wcap>1e-6?wq/wcap:1;
   for(const c of S.cust){const s=svc[c.k];if(s){const d=c.nd*G;s.d+=d;s.dr+=d*c.mult;}}
-  let capG=0,D=0,used=0,effT=0,rev=0;
+  let capG=0,D=0,used=0,usedO=0,effT=0,rev=0;
   for(const k of SVCS){const s=svc[k];s.org=s.cap*orgF;s.D=s.org+s.d;
     s.served=s.D>0?Math.min(1,s.eff/s.D):1;s.load=s.eff>0?s.D/s.eff:(s.D>0?9:0);s.q=s.cap>0?s.eff/s.cap:0;
-    s.rev=(s.org+s.dr)*s.served*(SEAS.svc[k]||1)*SEAS.rev;capG+=s.cap;D+=s.D;used+=Math.min(s.D,s.eff);effT+=s.eff;rev+=s.rev;}
+    s.rev=(s.org+s.dr)*s.served*(SEAS.svc[k]||1)*SEAS.rev;capG+=s.cap;D+=s.D;{const u=Math.min(s.D,s.eff);used+=u;if(s.D>0){usedO+=u*s.org/s.D;}}effT+=s.eff;rev+=s.rev;}
   let sal=0;for(const s of STAFF)sal+=s.sal*nS(s.id);sal*=1+0.5*nb('tier');
   const gross=rev+mineRev;const cu=SC[S.cs];
-  C={G,pue,load:cu.load,loadT,kw:cu.kw,supply:cu.supply,pThr:cu.pThr,cool:cu.cool,heatR:cu.heatR,hThr:cu.hThr,nc:cu.nc,nd:cu.nd,nThr:cu.nThr,q,orgF,cap:capG,organic:capG*orgF,D,util:effT>0?used/effT:0,svc,sites:SC,rev,mine:mineRev,gross,elec,sal,cost:elec+sal,net:gross-elec-sal,broken,hw:evA('chip')?1.3:1,oc,cpE,epE,idx,rpRack};
+  C={G,pue,load:cu.load,loadT,kw:cu.kw,supply:cu.supply,pThr:cu.pThr,cool:cu.cool,heatR:cu.heatR,hThr:cu.hThr,nc:cu.nc,nd:cu.nd,nThr:cu.nThr,q,orgF,cap:capG,organic:capG*orgF,D,util:effT>0?used/effT:0,utilO:effT>0?usedO/effT:0,svc,sites:SC,rev,mine:mineRev,gross,elec,sal,cost:elec+sal,net:gross-elec-sal,broken,hw:evA('chip')?1.3:1,oc,cpE,epE,idx,rpRack};
 }
 
 /* ===================== OYUN MANTIĞI ===================== */
@@ -1005,7 +1005,9 @@ function hud(){
   gauge('gP',C.supply>0?C.load/C.supply:0,fmt(C.load)+'/'+fmt(C.supply));
   gauge('gH',clamp((S.temp-22)/18,0,1.2),S.temp.toFixed(0)+' °C');
   gauge('gN',C.nc>0?C.nd/C.nc:0,fmt(C.nd)+'/'+fmt(C.nc));
-  const u=$('#gUf');u.style.width=(C.util*100).toFixed(0)+'%';u.className=C.util>=0.9?'ok':C.util>=0.6?'warn':'bad';setT('#gUv','%'+(C.util*100).toFixed(0));
+  const u=$('#gUf');u.style.width=(C.util*100).toFixed(0)+'%';u.className=C.util>=0.9?'ok':C.util>=0.6?'warn':'bad';
+  const uo=$('#gUo');uo.style.width=(C.utilO*100).toFixed(0)+'%';
+  setH('#gUv','<em title="Müşteri sözleşmeleri">%'+((C.util-C.utilO)*100).toFixed(0)+'</em>&nbsp;+&nbsp;<em class="org" title="Kendiliğinden gelen organik talep">%'+(C.utilO*100).toFixed(0)+'</em>');
   const th=$('#hud').offsetHeight;
   const sb=$('#bSnd'),st='Ses: '+(S.snd?'açık':'kapalı');if(sb.textContent!==st)sb.textContent=st;
 }
