@@ -4,7 +4,7 @@ let h=fs.readFileSync(root+'/index.html','utf8');
 h=h.replace('<link rel="stylesheet" href="style.css">','<style>'+fs.readFileSync(root+'/style.css','utf8')+'</style>').replace('<script src="catalog.js"></script>',()=>'<script>'+fs.readFileSync(root+'/catalog.js','utf8')+'</script>').replace('<script src="game.js"></script>',()=>'<script>'+fs.readFileSync(root+'/game.js','utf8')+'</script>');
 const legacy=JSON.stringify({v:1,cash:5000,rp:100,rep:50,t:900,run:1e5,total:1e5,shares:0,ipos:0,racks:Array.from({length:60},(_,i)=>i<3?{k:'host',l:5,br:false,inv:300}:null),b:{trafo:3,crac:2,hall:2,tier:1,transit:1,mkt:2},r:{virt:1,aisle:1},st:{tech:1},offers:[{id:'o1',s:'ec',name:'Eski Pazar',nd:2,mult:1.2,sla:.85,fee:100,exp:99999}],cust:[{id:'c1',name:'Eski Oyun',s:'gm',nd:1,mult:1.4,sla:.88,sat:70}],ev:[],ach:{},stats:{clicks:3},temp:25,last:Date.now()-60000,lastNet:10,lastRp:0.1,daily:{day:'2020-1-1',streak:2}});
 const errs=[];let fail=0;const ok=(c,m)=>{if(!c){console.log('ASSERT FAIL:',m);fail=1;}};
-const dom=new JSDOM(h,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/',beforeParse(w){w.__RACK_TEST=true;
+const dom=new JSDOM(h,{runScripts:'dangerously',pretendToBeVisual:true,url:'https://x.test/',beforeParse(w){w.__RACK_TEST=true;w.__NOIMG=true;
  w.HTMLCanvasElement.prototype.getContext=()=>new Proxy({},{get:(t,k)=>k==='measureText'?()=>({width:5}):(k==='createLinearGradient'||k==='createRadialGradient')?()=>({addColorStop(){}}):()=>{},set:()=>true});
  w.localStorage.setItem('rack_imparatorlugu_v1',legacy);
  w.addEventListener('error',e=>errs.push('ERR '+e.message));}});
@@ -21,14 +21,15 @@ setTimeout(()=>{try{
  S.r.virt=1;S.r.asic=1;S.r.san=1;S.r.peer=1;S.r.cdn=1;S.r.gpu=1;S.r.solar=1;
  const pl=T.planPrep('vps');console.log('prep vps',pl.ok,pl.cost,pl.buys.length);
  T.prepInfra('vps');
- for(let i=0;i<4;i++)T.placeRack(i,'vps');
- T.placeRack(4,'gpu');T.prepInfra('gpu');T.placeRack(5,'gpu');
- const rk=S.racks[0];for(let i=0;i<3;i++)T.upgrade(0,'10');
- const tp=T.tradePlan(S.racks[0],'store');console.log('trade',tp.pay.toFixed(0),'lvl',tp.l);T.tradeIn(0,'store');console.log('after trade',S.racks[0].k,S.racks[0].l);
+ T.buyCab(0,0);T.buyCab(2,0);ok(S.sites[S.cs].cab[0]&&S.sites[S.cs].cab[0].u===12,'kabin satin alinir');
+ const nv=T.placeDev(0,'vps',undefined,4);ok(nv===4,'4 vps cihazi eklenir '+nv);
+ T.placeDev(2,'gpu');T.prepInfra('gpu');T.placeDev(2,'gpu');
+ const rk=S.racks.find(r=>r&&r.k==='vps');const rix=S.racks.indexOf(rk);for(let i=0;i<3;i++)T.upgrade(rix,'10');
+ const tp=T.tradePlan(rk,'store');console.log('trade',tp.pay.toFixed(0),'lvl',tp.l);T.tradeIn(rix,'store');console.log('after trade',S.racks[rix].k,S.racks[rix].l);
  // research quick
  S.rp=1;const before=S.cash;T.doRes('hv',true);console.log('quick research hv',!!S.r.hv,'cashpaid',(before-S.cash).toFixed(0));
  T.switchSite(0);
- for(const k of Object.keys(w.__T.TYPES))T.placeRack(5,k);
+ T.buyCab(5,0);for(const k of Object.keys(w.__T.TYPES))T.placeDev(5,k);
  for(let i=0;i<3000;i++){T.step(0.2);if(i%500==0)for(const o of S.offers)T.signOffer(o.id);}
  for(const k of ['outage','heat','ddos','cut','fire','fail','ransom','vip','audit','grant']){T.startEv(k);}
  for(let i=0;i<600;i++)T.step(0.2);
@@ -40,9 +41,11 @@ setTimeout(()=>{try{
  console.log('claimable',T.claimable());T.S.dq.list.forEach((x,i)=>T.qClaim(i));console.log('claimed',T.S.dq.list.every(x=>x.claimed));
  // katalog: model seçimi, anahtar kapasitesi, eski kayıt devri
  {S=T.S;S.cash=1e12;S.rep=500;for(const k of ['virt','san'])S.r[k]=1;S.cs=0;S.racks=S.sites[0].racks;
-  const free=S.racks.findIndex(r=>!r);T.placeRack(free,'store',4);const nr=S.racks[free];
-  ok(nr&&nr.m===4&&nr.k==='store','model ile rack kurulur');
-  const std=S.racks.findIndex(r=>!r);T.placeRack(std,'host');ok(S.racks[std]&&S.racks[std].m===undefined,'standart model alan yazmaz');
+  const ft=S.sites[0].cab.findIndex(c=>!c);T.buyCab(ft,2);T.placeDev(ft,'store',4);const nr=S.racks.find(r=>r&&r.t===ft&&r.k==='store');
+  ok(nr&&nr.m===4&&nr.k==='store'&&nr.u===2,'model ile cihaz eklenir');
+  T.placeDev(ft,'host');const std=S.racks.find(r=>r&&r.t===ft&&r.k==='host');ok(std&&std.m===undefined,'standart model alan yazmaz');
+  {const cab=S.sites[0].cab[ft];const before=T.cabUsed(S.sites[0],ft);const n=T.placeDev(ft,'store',2,999);ok(T.cabUsed(S.sites[0],ft)<=cab.u,'kabin kapasitesi asilmaz '+T.cabUsed(S.sites[0],ft)+'/'+cab.u);
+   ok(T.placeDev(ft,'qnt')===0,'sigmayan cihaz eklenmez');}
   const keep=S.sites[0].b.transit|0;for(let i=0;i<8;i++)T.buyItem('transit');T.calc();
   const c0=T.C.sites[0];ok(c0.fab<c0.up&&c0.nc===c0.fab,'anahtar kapasitesi hatti sinirlar '+c0.fab+'/'+c0.up);
   for(let i=0;i<3;i++)T.buyItem('sw1');T.calc();ok(T.C.sites[0].fab>c0.fab,'switch kapasiteyi artirir');
@@ -59,13 +62,12 @@ setTimeout(()=>{try{
   ok(S.co==='Test bŞirket'&&S.onb===1,'sirket adi temizlenir ve rehber baslar: '+S.co);
   for(let i=0;i<14;i++)T.act('conext',{});ok(S.onb===99,'rehber biter');
   T.act('tutor',{});ok(S.onb===1,'egitim tekrar baslar');T.act('coskip',{});ok(S.onb===99,'rehber atlanir');}
- // rack tasima
- {S=T.S;S.cash=1e9;const st=S.sites[S.cs];const from=S.racks.findIndex(r=>r);const to=S.racks.findIndex((r,j)=>!r&&j%10<3&&j<30);
-  const rk=S.racks[from];T.act('mv',{i:String(from)});T.act('mvx',{});
-  T.act("mv",{i:String(from)});
-  ok(rk&&to>=0,'tasima icin rack ve bos kare var');
-  S.sel=from;T.moveRack(from,to);ok(S.racks[to]===rk&&!S.racks[from]&&S.sel===to,'rack bos kareye tasinir');
-  const other={k:'host',l:1,br:false,inv:5};S.racks[from]=other;T.moveRack(to,from);ok(S.racks[from]===rk&&S.racks[to]===other,'dolu kareyle yer degistirir');
+ // kabin tasima
+ {S=T.S;S.cash=1e9;const st=S.sites[S.cs];const from=st.cab.findIndex(c=>c);const to=st.cab.findIndex((c,j)=>!c&&j%10<3&&j<30);
+  const cb=st.cab[from];const dn=T.tDevs(st,from).length;T.act('mv',{i:String(from)});T.act('mvx',{});T.act('mv',{i:String(from)});
+  ok(cb&&to>=0,'tasima icin kabin ve bos kare var');
+  S.sel=from;T.moveRack(from,to);ok(st.cab[to]===cb&&!st.cab[from]&&S.sel===to&&T.tDevs(st,to).length===dn,'kabin cihazlariyla tasinir');
+  T.buyCab(from,0);const other=st.cab[from];T.moveRack(to,from);ok(st.cab[from]===cb&&st.cab[to]===other&&T.tDevs(st,from).length===dn,'dolu kareyle yer degistirir');
   ok(st.racks===S.racks,'ayni salon dizisi korunur');}
  // otomatik yukseltme
  {S=T.S;S.cash=1e9;S.r.auto1=1;S.auto.upg=true;const st=S.sites[S.cs];const hs=()=>st.racks.filter(r=>r&&r.k==='host').reduce((a,r)=>a+r.l,0);
@@ -76,7 +78,7 @@ setTimeout(()=>{try{
   if(sv){const t0=st.racks.reduce((a,r)=>a+(r?r.l:0),0);T.autoUp();ok(st.racks.reduce((a,r)=>a+(r?r.l:0),0)>=t0,'talep yokken sadece kripto yukselir');}}
  // otomatik yukseltme: farkli turler
  {S=T.S;S.cash=1e9;S.r.auto1=1;S.auto.upg=true;const st=S.sites[S.cs];
-  for(const k of ['host','vps','store']){if(!st.racks.some(r=>r&&r.k===k)){const j=st.racks.findIndex((r,x)=>!r&&x%10<4&&x<40);if(j>=0)st.racks[j]={k,l:1,br:false,inv:10};}
+  for(const k of ['host','vps','store']){if(!st.racks.some(r=>r&&r.k===k)){let tl=st.cab.findIndex(c=>c);if(!st.cab.some((c,x)=>c&&c.u-T.cabUsed(st,x)>=4)){tl=st.cab.findIndex(c=>!c);T.buyCab(tl,2);}else tl=st.cab.findIndex((c,x)=>c&&c.u-T.cabUsed(st,x)>=4);T.placeDev(tl,k);}
    S.cust.push({id:'ay'+k,name:'Y',s:'ecom',k,nd:1e4,mult:1,sla:.5,sat:70});}
   T.calc();const sum=k=>st.racks.filter(r=>r&&r.k===k).reduce((a,r)=>a+r.l,0);const b=['host','vps','store'].map(sum);
   T.autoUp();const a2=['host','vps','store'].map(sum);ok(a2.every((v,i)=>v>b[i]),'ayni anda farkli turler yukselir '+b+' -> '+a2);
@@ -89,8 +91,13 @@ setTimeout(()=>{try{
   const n0=st.racks.filter(Boolean).length;T.autoUp();const n1=st.racks.filter(Boolean).length;ok(n1>n0,'seviye tavanindaki hizmete otomatik rack eklenir '+n0+'->'+n1);
   S.auto.add=false;T.autoUp();ok(st.racks.filter(Boolean).length===n1,'kapaliyken rack eklenmez');
   S.cust=S.cust.filter(c=>c.id!=='az');T.calc();}
+ // eski kayit gocu ve bolge salonlari
+ {const lg=T.parse(legacy);ok(lg.sites[0].cab.filter(Boolean).length===3&&lg.sites[0].racks.every(r=>r.u===12&&r.t<3),'eski rackler 12U kabine tasinir');
+  S=T.S;S.cash=1e15;S.rep=1e5;const ns=S.sites.length;T.buyItem('rg_ist');ok(S.sites.length===ns+1&&S.sites[ns].rg==='rg_ist'&&S.sites[ns].n==='İstanbul','bolge acilinca kendi salonu olusur');
+  const raw2=T.ser();const p2=T.parse(raw2);ok(p2.sites.some(x=>x.rg==='rg_ist'),'bolge salonu kayitta korunur');
+  const gv=T.parse(JSON.stringify({v:1,cash:5,b:{rg_fra:1}}));ok(gv.sites.some(x=>x.rg==='rg_fra'),'eski kayitta acik bolgeye salon eklenir');}
  // save roundtrip
- const raw=T.ser();const s2=T.parse(raw);ok(s2.sites.length===3&&s2.racks===s2.sites[s2.cs].racks,'kayıt gidiş-dönüş');console.log('roundtrip sites',s2.sites.length,'racks alias',s2.racks===s2.sites[s2.cs].racks,'hasRacksTop',raw.includes('"racks":[')&&JSON.parse(raw).racks===undefined);
+ const raw=T.ser();const s2=T.parse(raw);ok(s2.sites.length===4&&s2.racks===s2.sites[s2.cs].racks,'kayıt gidiş-dönüş');console.log('roundtrip sites',s2.sites.length,'racks alias',s2.racks===s2.sites[s2.cs].racks,'hasRacksTop',raw.includes('"racks":[')&&JSON.parse(raw).racks===undefined);
  T.S.run=1e9;T.doIPO();ok(T.S.shares>0,'halka arz hisse vermedi');console.log('ipo ok',T.S.shares,T.S.sites.length);
  }catch(e){console.log('EXC',e.stack);fail=1}
  const bad=errs.length||fail;console.log(errs.join('\n')||'no page errors');console.log(bad?'FAIL':'OK');process.exit(bad?1:0);},600);

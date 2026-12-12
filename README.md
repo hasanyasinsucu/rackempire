@@ -36,3 +36,11 @@ güvenlik duvarları, UPS ve PDU, soğutma sistemleri. Marka ve model adlarını
 - Ağ kapasitesi `min(hat kapasitesi, anahtar kapasitesi)` olarak hesaplanır. Eski kayıtlar için mevcut hat kapasitesi
   bir kez "devir" anahtar kapasitesi sayılır.
 - Menü sekmesinde tüm katalog kategori kategori listelenir.
+
+## Kabin, cihaz ve bölge salonları
+
+- Salon karesi artık bir **kabin** (12U, 24U, 42U, 48U). Kabini satın alırsın, içine katalogdaki cihazlardan U yüksekliği kadar yerleştirirsin. Kabin büyütülebilir.
+- Üretim, güç ve ağ yükü cihazlardan gelir. Bir cihazın ağırlığı `U / 12`dir: 12U'luk bir kabin dolusu cihaz, eski sürümdeki tek rack ile aynı ekonomiyi verir. Seviye ve onarım her cihaza aittir; kabinden toplu yükseltme yapılır.
+- Cihaz ekleme ekranı hizmet türüne göre sekmelidir; arama, "sığanlar", "alabildiklerim" filtreleri ve "Doldur" düğmesi vardır. Her cihaz türü kendi görseliyle çizilir (`drawDev`).
+- Dünya bölgesi açmak kendi salonunu açar: ayrı altyapı, kabin ve cihaz yönetimi. Bölge bonusları global kalır.
+- Eski kayıtlar açılışta migrate edilir: her eski rack 12U'luk kabin içinde tek (12U) cihaza dönüşür.

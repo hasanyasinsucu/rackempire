@@ -208,3 +208,25 @@ body.coachOn #main{padding-bottom:230px}
 @media (min-width:720px){
   #coach{left:calc(var(--navw) + 20px);right:auto;width:min(440px,calc(100vw - var(--navw) - 40px));bottom:20px}
 }
+
+/* kabin ve cihaz ekleme */
+.row .th{width:64px;height:auto;border-radius:6px;flex:none;align-self:flex-start;background:#0f1824;border:1px solid #243a52}
+.row.dv.bad{border-color:rgba(255,106,94,.55)}
+.pills.pk{flex-wrap:wrap}
+.pills.pk button{min-height:30px;padding:0 10px;font-size:12px}
+.pills.pk button.lk{opacity:.45}
+.pkq{width:100%;box-sizing:border-box;margin:0 0 8px;padding:8px 10px;border-radius:8px;border:1px solid #2b4560;background:#0f1824;color:#dce7f3;font:inherit}
+.tag.good{background:rgba(95,214,154,.18);color:#8fe3a8}
+.row.pkm .col{min-width:92px}
+.row .i em{font-style:normal;opacity:.65;font-size:.85em}
+#sel.pin .row.pkm,#sel.pin .row.dv{display:grid;grid-template-columns:64px 1fr;gap:6px 10px;align-items:start}
+#sel.pin .row.pkm>.col,#sel.pin .row.pkm>.btn,#sel.pin .row.pkm>.tag{grid-column:1/-1}
+#sel.pin .row.pkm>.col{display:flex;flex-direction:row;gap:6px}
+#sel.pin .row.pkm>.col .btn{flex:1;width:auto}
+#sel.pin .row.dv>.btn{grid-column:1/-1;min-height:34px}
+.pkm .th,.dv .th{width:64px}
+#sel .pills{flex-wrap:wrap}
+#sel .selhd{gap:6px;min-width:0}
+#sel .selhd .muted{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#sel .selhd .btn{flex:none}
+#sel .selhd .btn{padding:0 8px;min-width:0}
