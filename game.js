@@ -1283,6 +1283,7 @@ function renderSites(){
 const DIS={};
 function relT(s){s=Math.max(0,Math.floor(s));return s<5?'· şimdi':s<60?'· '+s+' sn':'· '+Math.floor(s/60)+' dk';}
 const post=(k,c,av,nm,hd,time,txt,extra,act)=>({k,c:'post '+c,h:'<div class="av">'+av+'</div><div class="pb"'+(act?' data-a="'+act+'"':'')+'><div class="ph"><b>'+nm+'</b><span class="hd">'+hd+'</span><span class="sp"></span>'+time+'</div><div class="px">'+txt+'</div>'+extra+'</div>'});
+const FEEDT={},FEEDTTL=14;
 function renderFloor(){
   const a=advisor();advGo=a.slice(2);const adk='adv:'+a[0]+':'+a[1].replace(/[\d.,%$]+/g,'#');
   $('#tut').hidden=!S.tut;
@@ -1308,10 +1309,13 @@ function renderFloor(){
   });
   const xb=k=>'<button class="x" data-a="dis" data-dk="'+k+'" aria-label="Kapat">✕</button>';
   const fr=rows.slice();
-  if(sb&&!DIS[sdk])fr.push(post('seas','ok','🎄','Sezon','@pazar',xb(sdk),sb,'',null));
-  if(!DIS[adk])fr.push(post('adv',a[0],a[0]==='bad'?'⚠️':a[0]==='warn'?'💡':'🤖','Danışman','@asistan',xb(adk),esc(a[1]),'','advgo'));
-  for(const e of LOG.slice(-25).reverse()){const k=e.c==='bad'?['⚠️','Uyarı','@noc']:e.c==='good'?['✅','Başarılı','@sistem']:e.c==='gold'?['⭐','Başarım','@oyun']:['📟','Sistem','@sistem'];
+  const fresh2=k=>{if(FEEDT[k]===undefined)FEEDT[k]=S.t;return S.t-FEEDT[k]<FEEDTTL;};
+  if(sb&&!DIS[sdk]&&fresh2(sdk))fr.push(post('seas','ok','🎄','Sezon','@pazar',xb(sdk),sb,'',null));
+  if(!DIS[adk]&&fresh2(adk))fr.push(post('adv',a[0],a[0]==='bad'?'⚠️':a[0]==='warn'?'💡':'🤖','Danışman','@asistan',xb(adk),esc(a[1]),'','advgo'));
+  for(const e of LOG.slice(-25).reverse()){if(S.t-e.t>=FEEDTTL)continue;const k=e.c==='bad'?['⚠️','Uyarı','@noc']:e.c==='good'?['✅','Başarılı','@sistem']:e.c==='gold'?['⭐','Başarım','@oyun']:['📟','Sistem','@sistem'];
     fr.push(post('l'+e.id,e.c==='bad'||e.c==='good'||e.c==='gold'?e.c:'',k[0],k[1],k[2],'<span class="pt" '+ta('lt'+e.id,relT(S.t-e.t))+'></span>',esc(e.m),'',null));}
+  const coachOn=S.onb>=1&&S.onb<=COACH.length;
+  $('#feed').hidden=!fr.length&&!coachOn;
   patch($('#feedl'),fr);
   // butonlar
   const tk=$('#bTk');const th='Destek talebi çöz<small>+'+$$(ticketVal())+'</small>';if(tk._h!==th){tk.innerHTML=th;tk._h=th;}
