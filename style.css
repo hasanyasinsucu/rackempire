@@ -284,3 +284,7 @@ body.coachOn #main{padding-bottom:230px}
 .gi{padding:8px 10px;border-radius:8px;background:#0f1824;border:1px solid #243a52;display:flex;flex-direction:column;gap:2px;font-size:13px}
 .gi span{color:#8095ab;font-size:12px}
 .gi.done{opacity:.55}.gi.cur{border-color:#ffb84a}
+
+.pills.vw{margin:0 0 8px;flex-wrap:wrap}
+.pills.vw button{min-height:30px;padding:0 10px;font-size:12px;opacity:.55}
+.pills.vw button.on{opacity:1}

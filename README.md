@@ -97,3 +97,6 @@ Salon sekmesinin üstünde sıradaki hedef görünür (15 adımlık zincir: ilk 
 ### Otomasyon bedeli
 
 Otomatik yükseltme, ekleme, altyapı ve imza harcamalarına %15 yönetim ücreti biner (`AUTOFEE`). Elle yönetmek daha ucuzdur; otomasyon zaman kazandırır. Toplam ücret `S.stats.autofee` içinde tutulur ve 90 saniyede bir bildirilir.
+
+## Salon öğeleri
+Duvar, sıcak/soğuk koridor, sensör, yangın (sprinkler, gaz, duman dedektörü, söndürücü), ekipman (trafo, UPS, jeneratör, CRAC…) ve kablo tavaları salonda çizilir; üstteki çiplerle tek tek açılıp kapanır (`S.vw`). Kabin yüksekliği U ile orantılıdır (`cabHz`).
