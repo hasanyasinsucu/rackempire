@@ -93,3 +93,7 @@ Organik talep artık kapasiteyle değil pazarla sınırlı: her hizmetin pazarı
 ## Yol haritası
 
 Salon sekmesinin üstünde sıradaki hedef görünür (15 adımlık zincir: ilk sözleşmeden "Bulut imparatoru"na). Her hedef nakit ve Ar-Ge ödülü verir; karta dokununca tüm liste açılır. İlerleme kayıtta `goal` alanında tutulur.
+
+### Otomasyon bedeli
+
+Otomatik yükseltme, ekleme, altyapı ve imza harcamalarına %15 yönetim ücreti biner (`AUTOFEE`). Elle yönetmek daha ucuzdur; otomasyon zaman kazandırır. Toplam ücret `S.stats.autofee` içinde tutulur ve 90 saniyede bir bildirilir.

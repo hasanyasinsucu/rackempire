@@ -851,11 +851,15 @@ function growType(k,budget,n){
   }
   calc();return Math.max(0,before-S.cash);
 }
+/* otomasyon rahatlık getirir ama bedeli vardır: otomatik harcamalara %15 yönetim ücreti biner */
+const AUTOFEE=0.15;let AFEEACC=0,AFEET=0;
 function autoUp(){
   if(!S.auto.upg&&!S.auto.add)return;
   QUIET=true;const c0=S.cash;
   try{autoUp0();}finally{QUIET=false;}
-  if(S.cash<c0){beep(600,0.06);beep(900,0.08);renderSel();}
+  if(S.cash<c0){const fee=Math.min(S.cash,(c0-S.cash)*AUTOFEE);S.cash-=fee;S.stats.autofee=(S.stats.autofee||0)+fee;AFEEACC+=fee;
+    beep(600,0.06);beep(900,0.08);renderSel();}
+  if(AFEEACC>0&&S.t-AFEET>90){toast('Otomasyon yönetim ücreti: -'+$$(AFEEACC)+' (elle yönetince ödemezsin)','warn');AFEEACC=0;AFEET=S.t;}
 }
 function autoUp0(){
   let budget=S.cash*0.4;const thr=Math.max(0.9,(C.orgF||0.5)+0.06);const act=new Set();
@@ -878,7 +882,7 @@ function autoUp0(){
 function autoSign(){
   let best=null;
   for(const o of S.offers){if(offerLock(o).length||S.cash<o.fee*3)continue;const sv=C.svc[o.k];if(sv&&sv.load>0.9)continue;if(!best||o.nd*o.mult>best.nd*best.mult)best=o;}
-  if(best)signOffer(best.id);
+  if(best){const c0=S.cash;signOffer(best.id);const fee=Math.min(S.cash,(c0-S.cash)*AUTOFEE);S.cash-=fee;S.stats.autofee=(S.stats.autofee||0)+fee;AFEEACC+=fee;}
 }
 
 /* ===================== CANVAS ===================== */
@@ -1677,7 +1681,7 @@ function renderStaff(){
     const on=t.id==='maint'?S.t<S.bf.maint:t.id==='sprint'?S.t<S.bf.sprint:t.id==='pen'?S.t<S.bf.pen:false;
     rows.push({k:'t'+t.id,c:'row'+(has?'':' lock'),h:'<div class="i"><h4>'+t.n+'</h4><p>'+t.d+(has?'':' Gerekli: '+STAFF.find(s=>s.id===t.st).n+'.')+'</p></div>'+(has?'<button class="btn alt" data-a="task" data-id="'+t.id+'"'+(cd>0||S.cash<c?' disabled':'')+'>Başlat<small '+ta('tc'+t.id,$$(c))+'></small><small '+ta('tk'+t.id,cd>0?dur(cd):(on?'aktif':'hazır'))+'></small></button>':'')});
   }
-  if(S.r.auto1)rows.push({k:'aup',c:'row',h:'<div class="i"><h4>Otomatik yükseltme</h4><p>Talebi karşılanamayan hizmetlerde, güç, soğutma ve ağ payı yeterliyse her hizmet türünden en verimli racki sırayla yükseltir.</p></div><button class="btn ghost" data-a="tgl" data-id="upg">'+(S.auto.upg?'Açık':'Kapalı')+'</button>'});
+  if(S.r.auto1)rows.push({k:'aup',c:'row',h:'<div class="i"><h4>Otomatik yükseltme</h4><p><b>%15 yönetim ücreti.</b> Talebi karşılanamayan hizmetlerde, güç, soğutma ve ağ payı yeterliyse her hizmet türünden en verimli racki sırayla yükseltir.</p></div><button class="btn ghost" data-a="tgl" data-id="upg">'+(S.auto.upg?'Açık':'Kapalı')+'</button>'});
   if(S.r.auto1)rows.push({k:'aad',c:'row',h:'<div class="i"><h4>Otomatik rack ekleme</h4><p>Yükseltme yetmeyen ve talebi kapasiteyi aşan hizmetlere cihaz ekler. Kabin doluysa önce büyütür, olmazsa yeni kabin kurar.</p></div><button class="btn ghost" data-a="tgl" data-id="add">'+(S.auto.add?'Açık':'Kapalı')+'</button>'});
   if(S.r.auto1)rows.push({k:'ain',c:'row',h:'<div class="i"><h4>Otomatik altyapı</h4><p>Güç, soğutma veya ağ payı büyümeyi engelliyorsa gereken altyapıyı (en ucuz seçenekle) kendisi satın alır.</p></div><button class="btn ghost" data-a="tgl" data-id="infra">'+(S.auto.infra!==false?'Açık':'Kapalı')+'</button>'});
   patch($('#slist'),rows);
