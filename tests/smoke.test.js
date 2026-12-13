@@ -86,7 +86,7 @@ setTimeout(()=>{try{
  // otomatik rack ekleme
  {S=T.S;S.cash=1e9;S.r.auto1=1;S.auto.add=true;const st=S.sites[S.cs];
   for(let i=0;i<st.racks.length;i++)if(st.racks[i]&&st.racks[i].k==='cdn')st.racks[i]=null;
-  S.cust.push({id:'az',name:'Z',s:'ecom',k:'vps',nd:1e6,mult:1,sla:.5,sat:70});T.calc();
+  S.cust.push({id:'az',name:'Z',s:'ecom',k:'vps',nd:1e9,mult:1,sla:.5,sat:70});T.calc();
   for(const r of st.racks)if(r&&r.k==='vps'){r.l=31;r.c=[10,10,10,0];}T.calc();
   const n0=st.racks.filter(Boolean).length;const e0=T.C.svc.vps.eff;T.autoUp();const n1=st.racks.filter(Boolean).length;ok(n1>n0||T.C.svc.vps.eff>e0*1.01,'asiri talepte otomatik buyume kapasiteyi artirir '+e0.toFixed(1)+'->'+T.C.svc.vps.eff.toFixed(1));
   S.auto.add=false;const nn=st.racks.filter(Boolean).length;T.autoUp();ok(st.racks.filter(Boolean).length===nn,'kapaliyken rack eklenmez');S.auto.add=true;
