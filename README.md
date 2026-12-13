@@ -67,3 +67,10 @@ Organik talep artık etkin kapasiteye (altyapı sınırlamasından sonra) bağl�
 Katalogdaki 125 cihazın her biri için önceden çizilmiş, animasyonlu (LED yanıp sönme, fan dönme) SVG ön yüz görseli `assets/dev/<id>.svg` altındadır.
 Görseller `node tools/gen-art.js` ile üretilir (`tools/art-lib.js` ortak çizim araçları, `art-rack.js` rafa takılan cihazlar, `art-misc.js` trafo, chiller, kabin, kriyostat vb.).
 Oyun görselleri tembel yükler; yüklenene kadar eski vektör çizim kullanılır. Kabin tuvalinde statik kare, kartlarda ve envanterde animasyonlu görsel görünür.
+
+## İzometrik salon ve yakınlaştırma
+
+Salon artık izometrik 2.5D çiziliyor: zemin eğik, kabinler dikey kutu, ön yüzde cihaz görselleri görünür.
+Klavye: `1` `2` `3` yakınlaştırma seviyeleri, `0` sıfırlar (tüm salon), `+` `-` kademeli. Sağ alttaki düğmeler aynı işi görür.
+Yakınlaşınca sürükleyerek gezilir; bir kabine dokununca kamera ona odaklanır. 1. seviyeden itibaren cihaz LED'leri yanıp söner.
+Güç, soğutma, ağ ve yangın katmanları zemin düzleminde aynı görünümde çizilir.

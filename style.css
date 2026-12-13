@@ -267,3 +267,8 @@ body.coachOn #main{padding-bottom:230px}
 .comp .btn small{display:block;font-size:10px;opacity:.85}
 .feed[hidden]{display:none}
 #mcat .row .th{width:120px;max-height:110px}
+
+.stage .zm{position:absolute;right:8px;bottom:8px;display:flex;gap:6px;align-items:center;z-index:3;background:rgba(10,16,24,.78);border:1px solid var(--ln);border-radius:10px;padding:4px 6px}
+.stage .zm button{min-width:34px;height:34px;border-radius:8px;border:1px solid #2b4560;background:#14202e;color:#dce7f3;font:700 18px/1 inherit;cursor:pointer}
+.stage .zm span{font:600 12px IBM Plex Mono,monospace;color:#9fb4c8;min-width:44px;text-align:center}
+#cv{touch-action:pan-y;cursor:grab}
