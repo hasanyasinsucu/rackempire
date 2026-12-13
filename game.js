@@ -1900,6 +1900,6 @@ function start(data){
   addEventListener('resize',()=>{layoutDirty=true;});
   window.claude?.hot?.snapshot?.(()=>{S.last=Date.now();S.lastNet=C.net||0;return {save:ser()};});
 }
-if(window.__RACK_TEST)window.__T={get S(){return S},get C(){return C},setHome,CITIES,CITY,evW,step,act,calc,genOffer,startEv,render,hud,buyItem,placeDev,buyCab,cabUp,sellCab,upCab,tileAggs,tDevs,cabUsed,devU,devCost,CABS,moveRack,autoUp,upgrade,signOffer,doRes,hire,planPrep,prepInfra,tradePlan,tradeIn,switchSite,genQuests,qClaim,claimable,qProg,cashPerRP,updSeason,get SEAS(){return SEAS},ser,parse,SEASONS,doIPO,checkAch,BUY,renderSel,TYPES};
+if(window.__RACK_TEST)window.__T={offerLock,nb,RES,get RESM(){return RESM},STAFF,repairAll,autoSign,toastLog:()=>TL,get S(){return S},get C(){return C},setHome,CITIES,CITY,evW,step,act,calc,genOffer,startEv,render,hud,buyItem,placeDev,buyCab,cabUp,sellCab,upCab,tileAggs,tDevs,cabUsed,devU,devCost,CABS,moveRack,autoUp,upgrade,signOffer,doRes,hire,planPrep,prepInfra,tradePlan,tradeIn,switchSite,genQuests,qClaim,claimable,qProg,cashPerRP,updSeason,get SEAS(){return SEAS},ser,parse,SEASONS,doIPO,checkAch,BUY,renderSel,TYPES};
 if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data??{});
 })();

@@ -5,7 +5,8 @@
   "description": "Tarayıcıda oynanan veri merkezi tycoon oyunu",
   "scripts": {
     "test": "node tests/smoke.test.js",
-    "check": "node --check game.js && node --check catalog.js"
+    "check": "node --check game.js && node --check catalog.js",
+    "sim": "node tools/sim.js"
   },
   "devDependencies": {
     "jsdom": "^24.0.0"

@@ -81,3 +81,7 @@ Gerçek veri merkezlerindeki gibi sıralar harfle (A, B, C…), kolonlar numaray
 Bir kabin seçilince önünde kalıp onu kapatan kabinler silikleşir.
 
 Döndürme: `←` `→` (veya `Q` `E`) 90° döndürür, yakınlaştırma düğmelerinin yanındaki ↶ ↷ aynı işi yapar; "Genel" görünümde yatay sürükleyerek serbestçe çevrilir ve bırakınca en yakın 90°'ye oturur. Kabinlerin ön yüzü güneye bakar; döndürünce yan ve arka yüzler görünür.
+
+## Denge simülasyonu
+
+`npm run sim -- <saat>` oyunu hızlandırıp basit bir botla oynatır ve 10 dakikada bir nakit, gelir, gider, müşteri, cihaz ve aşırı yüklü hizmet sayısını yazar. Ekonomi değişikliklerinden sonra eğrinin kırılıp kırılmadığına bakmak için kullanılır.
