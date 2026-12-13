@@ -79,3 +79,5 @@ Güç, soğutma, ağ ve yangın katmanları zemin düzleminde aynı görünümde
 
 Gerçek veri merkezlerindeki gibi sıralar harfle (A, B, C…), kolonlar numarayla (01, 02…) adlandırılır; kabin adı `A03` gibi. Tam konum kodu `ŞEHİR+salon-A03` biçimindedir (örn. `IST1-A03`). Zeminin kenarlarında sıra harfleri ve kolon numaraları, kabinin ön yüzünde ve kartında adı görünür.
 Bir kabin seçilince önünde kalıp onu kapatan kabinler silikleşir.
+
+Döndürme: `←` `→` (veya `Q` `E`) 90° döndürür, yakınlaştırma düğmelerinin yanındaki ↶ ↷ aynı işi yapar; "Genel" görünümde yatay sürükleyerek serbestçe çevrilir ve bırakınca en yakın 90°'ye oturur. Kabinlerin ön yüzü güneye bakar; döndürünce yan ve arka yüzler görünür.
