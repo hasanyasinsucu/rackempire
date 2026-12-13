@@ -85,3 +85,7 @@ Döndürme: `←` `→` (veya `Q` `E`) 90° döndürür, yakınlaştırma düğm
 ## Denge simülasyonu
 
 `npm run sim -- <saat>` oyunu hızlandırıp basit bir botla oynatır ve 10 dakikada bir nakit, gelir, gider, müşteri, cihaz ve aşırı yüklü hizmet sayısını yazar. Ekonomi değişikliklerinden sonra eğrinin kırılıp kırılmadığına bakmak için kullanılır.
+
+### Ekonomi dengesi (pazar doygunluğu)
+
+Organik talep artık kapasiteyle değil pazarla sınırlı: her hizmetin pazarı itibar, salon sayısı ve pazarlamayla büyür; üst kademe hizmetlerin (CDN, GPU, HPC, kuantum) pazarı daha yüksek itibar eşiğinde açılır (`MKRK`). Kapasite pazardan büyükse fazlası boşta kalır, madencilik gelirinde de zorluk tavanı vardır. Gelirin yaklaşık %25-30'u "işletme" gideri olarak (kira, lisans, vergi) düşer. Simülasyonda yaklaşık 1 saatte 6 bin, 2 saatte 100 bin, 6 saatte 1 milyon $/sn.

@@ -36,6 +36,9 @@ const TYPES={
   hpc:{n:'Süper bilgisayar',c:'#ff9f5a',cost:6e6,out:60000,kw:60,bw:20,req:'hpc'},
   qnt:{n:'Kuantum düğümü',c:'#e8e8ff',cost:8e7,out:850000,kw:40,bw:30,req:'qc'}
 };
+const MKU=5;
+/* her hizmetin pazarı kendi itibar eşiğinde açılır: üst kademe hizmetler için gereken itibar */
+const MKRK={host:120,vps:400,mine:800,store:1500,cdn:8000,gpu:35000,hpc:90000,qnt:200000};
 const TORDER=['host','vps','mine','store','cdn','gpu','hpc','qnt'];
 const SVCS=TORDER.filter(k=>!TYPES[k].crypto);
 const MS=[10,25,50,75,100,150,200,250];
@@ -345,10 +348,12 @@ function calc(){
   if(evA('viral'))G*=1.6;
   const pue=Math.max(1.05,1.9-(S.r.aisle?.25:0)-(S.r.free?.25:0)-(S.r.liquid?.2:0)-(S.r.imm?.15:0)-regSum('pue'));
   const orgF=Math.min(0.85,0.5+0.05*nb('mkt'));
+  /* pazar büyüklüğü: itibar, salon sayısı ve pazarlama büyüdükçe artar; kapasite pazardan büyükse fazlası boşta kalır */
+  const mkF=(1+0.6*(S.sites.length-1))*(1+0.12*nb('mkt'));const MKT={};for(const k of TORDER)MKT[k]=TYPES[k].out*G*MKU*mkF*Math.pow(1+S.rep/MKRK[k],0.85);
   const cpE=S.cp*(evA('crypto')?3:1);
   const epE=S.ep*(evA('priceup')?1.8:evA('pricedown')?0.5:1);
   const svc={};for(const k of SVCS)svc[k]={cap:0,eff:0,org:0,d:0,dr:0};
-  const SC=[];let mineRev=0,kwT=0,loadT=0,broken=0,elec=0,rpRack=0,wq=0,wcap=0;
+  const SC=[];let mineRaw=0,kwT=0,loadT=0,broken=0,elec=0,rpRack=0,wq=0,wcap=0;
   S.sites.forEach((st,si)=>{
     let skw=0,sbw=0,smine=0,sbr=0,scap=0;const sc={};const cm=CITY(st.city);const pueS=Math.max(1.05,pue+0.02*cm.tb);
     for(const r of st.racks){
@@ -376,20 +381,21 @@ function calc(){
     const nThr=nd>0?Math.min(1,nc/nd):1;
     const q=Math.min(pThr,hThr,nThr);
     for(const k in sc){svc[k].cap+=sc[k];svc[k].eff+=sc[k]*q;}
-    mineRev+=smine*G*cpE*q;
+    mineRaw+=smine*G*cpE*q;
     elec+=skw*pueS*epE*cm.el*0.15*(1-Math.min(0.3,0.01*(st.b.solar|0)))*(1-0.015*Math.min(6,st.b.pdu|0))*(1-regSum('elec'));
     wq+=q*(scap+1e-9);wcap+=scap+1e-9;kwT+=skw;loadT+=sload;broken+=sbr;
     SC.push({n:siteT(st),pue:pueS,supply,load:sload,kw:skw,cool,heatR,temp:t,hThr,pThr,nc,up,fab,nd,nThr,q,broken:sbr});
   });
   const q=wcap>1e-6?wq/wcap:1;
   for(const c of S.cust){const s=svc[c.k];if(s){const d=c.nd*G;s.d+=d;s.dr+=d*c.mult;}}
+  const mCap=MKT.mine*cpE*1.5;const mineRev=mCap>0?mCap*(1-Math.exp(-mineRaw/mCap)):0;
   let capG=0,D=0,used=0,usedO=0,effT=0,rev=0;
-  for(const k of SVCS){const s=svc[k];s.org=s.eff*orgF;s.D=s.org+s.d;
+  for(const k of SVCS){const s=svc[k];s.org=Math.min(s.eff*orgF,MKT[k]);s.D=s.org+s.d;
     s.served=s.D>0?Math.min(1,s.eff/s.D):1;s.load=s.eff>0?s.D/s.eff:(s.D>0?9:0);s.q=s.cap>0?s.eff/s.cap:0;
     s.rev=(s.org+s.dr)*s.served*(SEAS.svc[k]||1)*SEAS.rev;capG+=s.cap;D+=s.D;{const u=Math.min(s.D,s.eff);used+=u;if(s.D>0){usedO+=u*s.org/s.D;}}effT+=s.eff;rev+=s.rev;}
   let sal=0;for(const s of STAFF)sal+=s.sal*nS(s.id);sal*=1+0.5*nb('tier');
-  const gross=rev+mineRev;const cu=SC[S.cs];
-  C={G,pue:cu.pue,load:cu.load,loadT,kw:cu.kw,supply:cu.supply,pThr:cu.pThr,cool:cu.cool,heatR:cu.heatR,hThr:cu.hThr,nc:cu.nc,nd:cu.nd,nThr:cu.nThr,q,orgF,cap:capG,organic:effT*orgF,D,util:effT>0?used/effT:0,utilO:effT>0?usedO/effT:0,svc,sites:SC,rev,mine:mineRev,gross,elec,sal,cost:elec+sal,net:gross-elec-sal,broken,hw:evA('chip')?1.3:1,oc,cpE,epE,idx,rpRack};
+  const gross=rev+mineRev;const cu=SC[S.cs];const ops=gross*Math.max(0.15,0.30-0.03*nb('tier'));
+  C={G,pue:cu.pue,load:cu.load,loadT,kw:cu.kw,supply:cu.supply,pThr:cu.pThr,cool:cu.cool,heatR:cu.heatR,hThr:cu.hThr,nc:cu.nc,nd:cu.nd,nThr:cu.nThr,q,orgF,cap:capG,organic:effT*orgF,D,util:effT>0?used/effT:0,utilO:effT>0?usedO/effT:0,svc,sites:SC,rev,mine:mineRev,gross,elec,sal,ops,mkt:MKT,mkF,cost:elec+sal+ops,net:gross-elec-sal-ops,broken,hw:evA('chip')?1.3:1,oc,cpE,epE,idx,rpRack};
 }
 
 /* ===================== OYUN MANTIĞI ===================== */
@@ -537,7 +543,7 @@ function genOffer(vip){
   const idx=rankIdx();const av=SECT.filter(s=>s.rep<=idx);
   const s=vip?pick(av.slice(-3)):pick(av);
   let ks=s.svc.filter(unlocked);if(!ks.length)ks=['host'];const k=pick(ks);
-  const ref=Math.max(C.svc&&C.svc[k]?C.svc[k].cap:0,TYPES[k].out*(C.G||1)*2);
+  const ref=Math.min(Math.max(C.svc&&C.svc[k]?C.svc[k].cap:0,TYPES[k].out*(C.G||1)*2),Math.max(TYPES[k].out*(C.G||1)*2,(C.mkt&&C.mkt[k]||1e18)*0.6));
   const d=Math.max(0.8,ref*rnd(0.1,0.24))*(vip?2:1);
   const mult=s.mult*rnd(0.92,1.15)*(vip?1.6:1);
   S.offers.push({id:'o'+Math.random().toString(36).slice(2,8),s:s.id,k,name:pick(PRE)+' '+pick(s.sfx),nd:d/C.G,mult,sla:s.sla,fee:Math.ceil(d*mult*45),exp:S.t+rnd(90,170),vip:!!vip});
@@ -1626,7 +1632,7 @@ function renderCust(){
 }
 function renderStaff(){
   Object.keys(FILL).forEach(k=>delete FILL[k]);Object.keys(TXT).forEach(k=>delete TXT[k]);
-  const sh='<div class="sum"><div class="k"><span>Maaş gideri</span><span>'+$$(C.sal)+'/sn</span></div><div class="k"><span>Elektrik gideri</span><span>'+$$(C.elec)+'/sn</span></div></div>';
+  const sh='<div class="sum"><div class="k"><span>Maaş gideri</span><span>'+$$(C.sal)+'/sn</span></div><div class="k"><span>Elektrik gideri</span><span>'+$$(C.elec)+'/sn</span></div><div class="k"><span>İşletme (kira, lisans, vergi)</span><span>'+$$(C.ops)+'/sn</span></div></div>';
   const su=$('#ssum');if(su._h!==sh){su.innerHTML=sh;su._h=sh;}
   const rows=STAFF.map(s=>{
     const n=nS(s.id);const maxed=n>=s.max;const c=Math.ceil(s.base*Math.pow(s.gr,n));
