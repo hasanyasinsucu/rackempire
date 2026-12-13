@@ -255,3 +255,13 @@ body.coachOn #main{padding-bottom:230px}
 .hrow b{color:#e6f0fa}
 .hh{margin:12px 0 4px;font-size:13px;color:#cfe0f0}
 #mbox h2 small{font-size:12px;color:#8fa6bd;font-weight:400}
+
+/* donanım bileşenleri */
+.comp{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #1b2b3d}
+.comp .ci2{display:grid;gap:1px;min-width:0;flex:1}
+.comp .ci2 b{font-size:12px;color:#e6f0fa}
+.comp .ci2 span{font-size:11px;color:#8fa6bd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.comp .ci2 i{display:block;height:4px;border-radius:2px;background:#1a2a3b;margin-top:3px}
+.comp .ci2 u{display:block;height:100%;border-radius:2px;background:#4dd6e8}
+.comp .btn{min-width:118px;padding:4px 8px;font-size:11px;line-height:1.2}
+.comp .btn small{display:block;font-size:10px;opacity:.85}

@@ -38,16 +38,22 @@ const TYPES={
 };
 const TORDER=['host','vps','mine','store','cdn','gpu','hpc','qnt'];
 const SVCS=TORDER.filter(k=>!TYPES[k].crypto);
-const MS=[10,25,50,75,100,150,200,250];const MAXLV=250;
-const LVF=[0,1];for(let l=2;l<=MAXLV+1;l++){const i=l-1;LVF[l]=LVF[l-1]*(i<10?1.15:i<25?1.12:i<50?1.09:i<100?1.07:i<150?1.055:1.05);}
+const MS=[10,25,50,75,100,150,200,250];
+/* Donanım kademeleri: 3 bileşen (işlemci, bellek, depolama) x 10 kademe = 30 adım. Motor, adımı eski 1..250 seviye ölçeğine eşler. */
+const OLDMAX=250,MAXLV=31,CMAX=10,PMAX=5;
+const Lq=l=>Math.pow(OLDMAX,(Math.max(1,l)-1)/(MAXLV-1));
+const LVF=[0,1];for(let l=2;l<=OLDMAX+1;l++){const i=l-1;LVF[l]=LVF[l-1]*(i<10?1.15:i<25?1.12:i<50?1.09:i<100?1.07:i<150?1.055:1.05);}
 const msMult=l=>{let m=1;for(const x of MS)if(l>=x)m*=2;return m;};
+const CUM=[0,0];for(let n=2;n<=OLDMAX+1;n++)CUM[n]=CUM[n-1]+LVF[n-1];
+const CUMc=x=>{const f=Math.floor(x);return CUM[f]+(x-f)*LVF[f];};
+const STEP=[0];for(let l=1;l<MAXLV;l++)STEP[l]=CUMc(Lq(l+1))-CUMc(Lq(l));
 const mm=(k,m)=>{const M=CAT.models[k];return M.l[m===undefined?M.std:m]||M.l[M.std];};
 const UREF=12;
 const uw=u=>u===undefined?1:u/UREF;
 const devU=(k,m)=>{const d=CAT.devs[mm(k,m).d];return Math.max(1,(d&&d.u)|0||1);};
-const rOut=(k,l,m,u)=>TYPES[k].out*mm(k,m).o*l*msMult(l)*uw(u);
-const rKW=(k,l,m,u)=>TYPES[k].kw*mm(k,m).p*(1+0.1*(l-1))*uw(u);
-const rBW=(k,l,m,u)=>TYPES[k].bw*mm(k,m).b*(1+0.1*(l-1))*uw(u);
+const rOut=(k,l,m,u)=>{const L=Lq(l);return TYPES[k].out*mm(k,m).o*L*msMult(L)*uw(u);};
+const rKW=(k,l,m,u,p)=>TYPES[k].kw*mm(k,m).p*(1+0.1*(Lq(l)-1))*uw(u)*(1-0.05*(p|0));
+const rBW=(k,l,m,u)=>TYPES[k].bw*mm(k,m).b*(1+0.1*(Lq(l)-1))*uw(u);
 const NT=MAXC*MAXR;
 const CABS=[{u:12,c:12,r:0,n:'Mini kabin'},{u:24,c:900,r:1,n:'Standart kabin'},{u:42,c:45000,r:2,n:'Tam boy kabin'},{u:48,c:1.2e6,r:4,n:'Yüksek yoğunluk kabini'}];
 const emptyCabs=()=>new Array(NT).fill(null);
@@ -260,8 +266,8 @@ const KEY='rack_imparatorlugu_v1';
 let S,C={G:1,hw:1,load:0,cap:0};
 function fresh(){
   const racks=[];const cab=emptyCabs();cab[0]={u:12,inv:12};
-  for(let i=0;i<8;i++)racks.push({k:'host',l:1,br:false,inv:devCost('host',undefined,1),t:0,u:1});
-  return {v:2,cash:200,rp:0,rep:0,t:0,run:0,total:0,shares:0,ipos:0,racks,sites:[{n:'Salon 1',city:'ist',racks,cab,b:{},temp:22,lf:0}],city:'ist',cs:0,dq:{day:'',list:[]},b:{},r:{},st:{},offers:[],cust:[],ev:[],ach:{},
+  for(let i=0;i<8;i++)racks.push({k:'host',l:1,c:[0,0,0,0],br:false,inv:devCost('host',undefined,1),t:0,u:1});
+  return {v:3,cash:200,rp:0,rep:0,t:0,run:0,total:0,shares:0,ipos:0,racks,sites:[{n:'Salon 1',city:'ist',racks,cab,b:{},temp:22,lf:0}],city:'ist',cs:0,dq:{day:'',list:[]},b:{},r:{},st:{},offers:[],cust:[],ev:[],ach:{},
     stats:{clicks:0,bubbles:0,repairs:0,blocked:0,signed:0,sold:0,ups:0,res:0},oc:{until:0,cd:0},auto:{upg:true,sign:true,add:true,infra:true},tk:{},bf:{maint:0,sprint:0,pen:0},
     last:Date.now(),daily:{day:'',streak:0},snd:false,temp:22,cp:1,ep:1,nextEv:150,nextOffer:6,nextBubble:60,sel:-1,dsel:-1,tab:'floor',sub:'pow',tut:false,co:'',onb:0,lastNet:0,lastRp:0,techAcc:0};
 }
@@ -280,7 +286,9 @@ function parse(raw){
         if(old)old.forEach((r,j)=>{if(r){st.cab[j]={u:UREF,inv:0};Ls.push({...r,t:j,u:UREF});}});
         st.racks=Ls;
       }else st.racks=(Array.isArray(st.racks)?st.racks:[]).filter(r=>r&&st.cab[r.t]&&TYPES[r.k]);
+      if(!(o.v>=3))for(const r of st.racks){if(!r.c){const sp=Math.min(MAXLV-1,Math.round((MAXLV-1)*Math.log(Math.max(1,r.l|0))/Math.log(OLDMAX)));r.l=1+sp;r.c=mkC(r.l);}}
       st.temp=st.temp||22;});
+    s.v=3;
     for(const r of REGS)if(s.b[r.id]&&!s.sites.some(x=>x.rg===r.id))s.sites.push(newSite('Salon 1',r.id,r.city));
     {const cnt={};for(const st of s.sites){cnt[st.city]=(cnt[st.city]|0)+1;st.n='Salon '+cnt[st.city];}}
     s.cs=clamp(s.cs|0,0,s.sites.length-1);s.racks=s.sites[s.cs].racks;s.temp=s.sites[s.cs].temp;
@@ -310,7 +318,7 @@ function tileAggs(st){
   const a=new Array(NT).fill(null);
   for(let t=0;t<NT;t++)if(st.cab[t])a[t]={cab:st.cab[t],n:0,br:0,used:0,kw:0,bw:0,k:null,lv:0,d:[]};
   for(let i=0;i<st.racks.length;i++){const r=st.racks[i];if(!r)continue;const g=a[r.t];if(!g)continue;
-    g.n++;g.used+=r.u;g.d.push(i);if(r.br)g.br++;else{g.kw+=rKW(r.k,r.l,r.m,r.u);g.bw+=rBW(r.k,r.l,r.m,r.u);}
+    g.n++;g.used+=r.u;g.d.push(i);if(r.br)g.br++;else{g.kw+=rKW(r.k,r.l,r.m,r.u,r.c&&r.c[3]);g.bw+=rBW(r.k,r.l,r.m,r.u);}
     if(!g.k||TORDER.indexOf(r.k)>TORDER.indexOf(g.k))g.k=r.k;g.lv=Math.max(g.lv,r.l);}
   return a;
 }
@@ -319,7 +327,7 @@ const evA=k=>S.ev.find(e=>e.k===k);
 const custMax=()=>4+2*S.sites.reduce((s,t)=>s+(t.b.hall|0),0)+2*nb('tier')+regSum('slots');
 const rpRate=()=>(0.1+0.25*nS('eng')+(C.rpRack||0))*(S.r.rp1?2:1)*(S.r.rp2?2.5:1)*(1+0.1*rankIdx())*(S.t<S.bf.sprint?3:1);
 const ce=x=>x<100?Math.ceil(x*100-1e-9)/100:Math.ceil(x);
-const upCost=(k,l,m,u)=>ce(TYPES[k].cost*mm(k,m).c*0.7*LVF[l]*C.hw*uw(u));
+const upCost=(k,l,m,u)=>ce(TYPES[k].cost*mm(k,m).c*0.7*STEP[Math.min(l,MAXLV-1)]*C.hw*uw(u));
 const devCost=(k,m,u)=>Math.max(0.01,ce(TYPES[k].cost*mm(k,m).c*C.hw*uw(u)));
 const unlocked=k=>!TYPES[k].req||S.r[TYPES[k].req];
 
@@ -344,8 +352,8 @@ function calc(){
       if(!r)continue;if(r.br){sbr++;continue;}
       const o=rOut(r.k,r.l,r.m,r.u);
       if(TYPES[r.k].crypto)smine+=o;else{sc[r.k]=(sc[r.k]||0)+o*G;scap+=o*G;}
-      skw+=rKW(r.k,r.l,r.m,r.u);sbw+=rBW(r.k,r.l,r.m,r.u);
-      const wu=uw(r.u);if(r.k==='gpu')rpRack+=0.02*r.l*wu;else if(r.k==='hpc')rpRack+=0.08*r.l*wu;else if(r.k==='qnt')rpRack+=0.3*r.l*wu;
+      skw+=rKW(r.k,r.l,r.m,r.u,r.c&&r.c[3]);sbw+=rBW(r.k,r.l,r.m,r.u);
+      const wu=uw(r.u);if(r.k==='gpu')rpRack+=0.02*Lq(r.l)*wu;else if(r.k==='hpc')rpRack+=0.08*Lq(r.l)*wu;else if(r.k==='qnt')rpRack+=0.3*Lq(r.l)*wu;
     }
     for(const k in DEVKW)skw+=DEVKW[k]*(st.b[k]|0);
     if(oc)skw*=1.4;
@@ -373,12 +381,12 @@ function calc(){
   const q=wcap>1e-6?wq/wcap:1;
   for(const c of S.cust){const s=svc[c.k];if(s){const d=c.nd*G;s.d+=d;s.dr+=d*c.mult;}}
   let capG=0,D=0,used=0,usedO=0,effT=0,rev=0;
-  for(const k of SVCS){const s=svc[k];s.org=s.cap*orgF;s.D=s.org+s.d;
+  for(const k of SVCS){const s=svc[k];s.org=s.eff*orgF;s.D=s.org+s.d;
     s.served=s.D>0?Math.min(1,s.eff/s.D):1;s.load=s.eff>0?s.D/s.eff:(s.D>0?9:0);s.q=s.cap>0?s.eff/s.cap:0;
     s.rev=(s.org+s.dr)*s.served*(SEAS.svc[k]||1)*SEAS.rev;capG+=s.cap;D+=s.D;{const u=Math.min(s.D,s.eff);used+=u;if(s.D>0){usedO+=u*s.org/s.D;}}effT+=s.eff;rev+=s.rev;}
   let sal=0;for(const s of STAFF)sal+=s.sal*nS(s.id);sal*=1+0.5*nb('tier');
   const gross=rev+mineRev;const cu=SC[S.cs];
-  C={G,pue:cu.pue,load:cu.load,loadT,kw:cu.kw,supply:cu.supply,pThr:cu.pThr,cool:cu.cool,heatR:cu.heatR,hThr:cu.hThr,nc:cu.nc,nd:cu.nd,nThr:cu.nThr,q,orgF,cap:capG,organic:capG*orgF,D,util:effT>0?used/effT:0,utilO:effT>0?usedO/effT:0,svc,sites:SC,rev,mine:mineRev,gross,elec,sal,cost:elec+sal,net:gross-elec-sal,broken,hw:evA('chip')?1.3:1,oc,cpE,epE,idx,rpRack};
+  C={G,pue:cu.pue,load:cu.load,loadT,kw:cu.kw,supply:cu.supply,pThr:cu.pThr,cool:cu.cool,heatR:cu.heatR,hThr:cu.hThr,nc:cu.nc,nd:cu.nd,nThr:cu.nThr,q,orgF,cap:capG,organic:effT*orgF,D,util:effT>0?used/effT:0,utilO:effT>0?usedO/effT:0,svc,sites:SC,rev,mine:mineRev,gross,elec,sal,cost:elec+sal,net:gross-elec-sal,broken,hw:evA('chip')?1.3:1,oc,cpE,epE,idx,rpRack};
 }
 
 /* ===================== OYUN MANTIĞI ===================== */
@@ -445,9 +453,33 @@ function placeDev(t,k,m,qty,st){
   st=st||S.sites[S.cs];const cb=st.cab[t];if(!cb||!unlocked(k))return 0;const M=mm(k,m);if(M.r>rankIdx())return 0;
   const u=devU(k,m);let n=0;const want=qty==='fill'?999:Math.max(1,qty|0||1);
   while(n<want&&cb.u-cabUsed(st,t)>=u){const c=devCost(k,m,u);if(S.cash<c)break;
-    S.cash-=c;const d={k,l:1,br:false,inv:c,t,u};if(m!==undefined&&m!==CAT.models[k].std)d.m=m;addDev(st,d);n++;}
+    S.cash-=c;const d={k,l:1,c:[0,0,0,0],br:false,inv:c,t,u};if(m!==undefined&&m!==CAT.models[k].std)d.m=m;addDev(st,d);n++;}
   if(n){beep(480,0.07);beep(720,0.09);if(st===S.sites[S.cs]){calc();if(!QUIET)renderSel();}}
   return n;
+}
+/* bileşenler: [işlemci, bellek, depolama, güç kaynağı] */
+const mkC=l=>{const c=[0,0,0,0];let n=Math.max(0,Math.min(MAXLV,l)-1);while(n-->0){let b=0;for(let i=1;i<3;i++)if(c[i]<c[b])b=i;if(c[b]>=CMAX)break;c[b]++;}return c;};
+const cOf=r=>{if(!r.c||r.c.length!==4)r.c=mkC(r.l);return r.c;};
+function setL(r,nl){const c=cOf(r);let n=Math.min(MAXLV,nl)-r.l;while(n-->0){let b=0;for(let i=1;i<3;i++)if(c[i]<c[b])b=i;if(c[b]>=CMAX)break;c[b]++;}r.l=1+c[0]+c[1]+c[2];}
+const CORES=[4,8,12,16,24,32,48,64,96,128,192],RAMG=[16,32,64,128,256,512,768,1024,1536,2048,4096],VRAM=[16,24,32,48,64,80,96,128,141,192,288];
+const DSKL=['1 TB SATA SSD','2 TB SATA SSD','4 TB NVMe','8 TB NVMe','16 TB NVMe','32 TB NVMe','64 TB NVMe','96 TB NVMe','128 TB NVMe','192 TB NVMe','256 TB NVMe'];
+const PSUL=['80+ Bronz','80+ Silver','80+ Gold','80+ Platinum','80+ Titanium','Titanium, yedekli'];
+const COMPN={host:['İşlemci','Bellek (RAM)','Depolama','Güç kaynağı'],vps:['İşlemci','Bellek (RAM)','Depolama','Güç kaynağı'],cdn:['İşlemci','Bellek (RAM)','Depolama','Güç kaynağı'],store:['İşlemci','Bellek (RAM)','Depolama','Güç kaynağı'],hpc:['İşlemci','Bellek (RAM)','Depolama','Güç kaynağı'],
+  gpu:['GPU çipi','VRAM (HBM)','NVMe önbellek','Güç kaynağı'],mine:['ASIC çipi','Hash kartı','Kontrol kartı','Güç kaynağı'],qnt:['Kübit işlemcisi','Hata düzeltme','Kriyo soğutma','Güç kaynağı']};
+const fgb=g=>g>=1024?(g/1024)+' TB':g+' GB';
+function compLabel(k,i,t){
+  if(i===3)return PSUL[t];
+  const core=k==='host'||k==='vps'||k==='cdn'||k==='store'||k==='hpc';
+  if(core)return i===0?CORES[t]+' çekirdek':i===1?fgb(RAMG[t])+' RAM':DSKL[t];
+  if(k==='gpu')return i===0?'Nesil '+(t+1):i===1?VRAM[t]+' GB HBM':DSKL[Math.min(10,t+2)];
+  return 'Nesil '+(t+1);
+}
+const compCost=(r,i)=>{const c=cOf(r);if(i===3)return c[3]>=PMAX?0:ce(upCost(r.k,Math.min(r.l,MAXLV-1),r.m,r.u)*1.5*(1+c[3]));return (c[i]>=CMAX||r.l>=MAXLV)?0:upCost(r.k,r.l,r.m,r.u);};
+function upComp(i,ci,st){
+  st=st||S.sites[S.cs];const r=st.racks[i];if(!r)return;const c=cOf(r);const cost=compCost(r,ci);if(!cost||S.cash<cost)return;
+  const before=r.l;S.cash-=cost;r.inv+=cost;S.stats.ups++;c[ci]++;if(ci<3)r.l=1+c[0]+c[1]+c[2];r.fl=performance.now();FLASHT=r.fl+950;r.fd=r.l-before;
+  for(const m of MS)if(Lq(before)<m&&Lq(r.l)>=m)toast(TYPES[r.k].n+': verim eşiği aşıldı, üretim x2!','gold');
+  beep(600,0.06);beep(900,0.08);calc();if(!QUIET)renderSel();
 }
 function upPlan(rk,n){
   let l=rk.l,cost=0,cnt=0;const lim=n==='max'?999:+n;
@@ -458,8 +490,8 @@ function upPlan(rk,n){
 function upgrade(i,n,st){
   const rk=(st||S.sites[S.cs]).racks[i];if(!rk)return;const p=upPlan(rk,n);if(!p.cnt||S.cash<p.cost)return;
   S.cash-=p.cost;rk.inv+=p.cost;S.stats.ups+=p.cnt;
-  const before=rk.l;rk.l=p.l;rk.fl=performance.now();rk.fd=p.l-before;
-  for(const m of MS)if(before<m&&rk.l>=m)toast(TYPES[rk.k].n+' seviye '+m+': üretim x2!','gold');
+  const before=rk.l;setL(rk,p.l);rk.fl=performance.now();FLASHT=rk.fl+950;rk.fd=rk.l-before;
+  for(const m of MS)if(Lq(before)<m&&Lq(rk.l)>=m)toast(TYPES[rk.k].n+': verim eşiği aşıldı, üretim x2!','gold');
   beep(600,0.06);beep(900,0.08);calc();if(!QUIET)renderSel();
 }
 let MV=-1;
@@ -473,7 +505,7 @@ function sellRack(i){const rk=S.racks[i];if(!rk)return;S.cash+=Math.floor(rk.inv
 function upCab(t,n){
   const st=S.sites[S.cs];let ups=0;
   for(const i of tDevs(st,t)){const rk=st.racks[i];if(!rk||rk.br)continue;const p=upPlan(rk,n);if(!p.cnt||S.cash<p.cost)continue;
-    S.cash-=p.cost;rk.inv+=p.cost;S.stats.ups+=p.cnt;rk.l=p.l;ups+=p.cnt;}
+    S.cash-=p.cost;rk.inv+=p.cost;S.stats.ups+=p.cnt;setL(rk,p.l);ups+=p.cnt;}
   if(ups){beep(600,0.06);beep(900,0.08);calc();}renderSel();return ups;
 }
 const partOf=rk=>CAT.parts.find(p=>p.id===rk.fx)||CAT.partx[rk.fx]||CAT.partx.gen;
@@ -528,18 +560,18 @@ function tradePlan(rk,k){
 function tradeIn(i,k){
   const st=S.sites[S.cs];const rk=st.racks[i];if(!rk||!unlocked(k)||k===rk.k)return;const p=tradePlan(rk,k);if(S.cash<p.pay)return;
   const free=st.cab[rk.t].u-cabUsed(st,rk.t)+rk.u;if(p.u>free){toast('Kabinde yeterli yer yok ('+p.u+'U gerekli).','bad');return;}
-  S.cash-=p.pay;st.racks[i]={k,l:p.l,br:false,inv:Math.ceil(rk.inv*0.8+p.pay),t:rk.t,u:p.u};toast('Takas tamam: '+TYPES[k].n+' seviye '+p.l,'good');beep(520,0.08);beep(780,0.1);calc();renderSel();
+  S.cash-=p.pay;st.racks[i]={k,l:p.l,c:mkC(p.l),br:false,inv:Math.ceil(rk.inv*0.8+p.pay),t:rk.t,u:p.u};toast('Takas tamam: '+TYPES[k].n+' seviye '+p.l,'good');beep(520,0.08);beep(780,0.1);calc();renderSel();
 }
 function planPrep(k,si){
   si=si===undefined?S.cs:si;const stp=S.sites[si];const nbx=id=>(PS.has(id)?stp.b:S.b)[id]|0;
   const T=TYPES[k];const cu=C.sites[si];const N=PREPN;
-  const need={pow:Math.max(0,T.kw*cu.pue*N-(cu.supply-cu.load)),cool:Math.max(0,T.kw*N-(cu.cool-cu.kw)),net:Math.max(0,T.bw*N-(cu.nc-cu.nd))};
-  const cmP=CITY(stp.city);const V={pow:POWV,cool:COOLV,net:Object.fromEntries(Object.keys(NETV).map(k=>[k,NETV[k]*netF(k,cmP)]))};let cost=0;const buys=[];const added={};
-  for(const g of ['pow','cool','net']){
-    let d=need[g];let guard=0;
+  const need={pow:Math.max(0,T.kw*cu.pue*N-(cu.supply-cu.load)),cool:Math.max(0,T.kw*N-(cu.cool-cu.kw)),net:Math.max(0,cu.nd+T.bw*N-cu.up),fab:Math.max(0,cu.nd+T.bw*N-cu.fab)};
+  const cmP=CITY(stp.city);const V={pow:POWV,cool:COOLV,net:Object.fromEntries(Object.keys(NETV).map(k=>[k,NETV[k]*netF(k,cmP)])),fab:SWV};let cost=0;const buys=[];const added={};
+  for(const g of ['pow','cool','net','fab']){
+    const ig=g==='fab'?'net':g;let d=need[g];let guard=0;
     while(d>0&&guard++<300){
       let best=null,bs=Infinity;
-      for(const it of BUY){if(it.g!==g||!V[g][it.id])continue;const n=nbx(it.id)+(added[it.id]||0);if(n>=it.max||(it.lock&&it.lock()))continue;const sc=it.c(n)/V[g][it.id];if(sc<bs){bs=sc;best=it;}}
+      for(const it of BUY){if(it.g!==ig||!V[g][it.id])continue;const n=nbx(it.id)+(added[it.id]||0);if(n>=it.max||(it.lock&&it.lock()))continue;const sc=it.c(n)/V[g][it.id];if(sc<bs){bs=sc;best=it;}}
       if(!best)return {ok:false,cost,buys};
       const n=nbx(best.id)+(added[best.id]||0);cost+=Math.ceil(best.c(n));added[best.id]=(added[best.id]||0)+1;buys.push(best.id);d-=V[g][best.id];
     }
@@ -731,10 +763,11 @@ function growType(k,budget,n){
   n=Math.max(1,n|0);const T=TYPES[k];let best=null;const blocked=[];
   for(let si=0;si<S.sites.length;si++){
     const st=S.sites[si],cu=C.sites[si];if(!cu)continue;
+    if(cu.q<0.97&&cu.nd>0){if(!blocked.includes(si))blocked.push(si);continue;}
     if(S.auto.upg)for(let i=0;i<st.racks.length;i++){const r=st.racks[i];if(!r||r.k!==k||r.br||r.l>=MAXLV)continue;
       const p=upPlan(r,String(n));if(!p.cnt||p.cost>budget)continue;
       const g=rOut(r.k,p.l,r.m,r.u)-rOut(r.k,r.l,r.m,r.u);if(g<=0)continue;
-      const dk=rKW(r.k,p.l,r.m,r.u)-rKW(r.k,r.l,r.m,r.u),db=rBW(r.k,p.l,r.m,r.u)-rBW(r.k,r.l,r.m,r.u);
+      const dk=rKW(r.k,p.l,r.m,r.u)-rKW(r.k,r.l,r.m,r.u,r.c&&r.c[3]),db=rBW(r.k,p.l,r.m,r.u)-rBW(r.k,r.l,r.m,r.u);
       if(!headOK(cu,dk,db)){if(!blocked.includes(si))blocked.push(si);continue;}
       const ratio=p.cost/g;if(!best||ratio<best.ratio)best={ratio,a:'up',si,i,c:p.cost,n:p.cnt};}
     if(S.auto.add&&unlocked(k)&&mm(k).r<=rankIdx()){
@@ -796,7 +829,7 @@ function autoUp0(){
     for(let n=0;n<3;n++){let bi=-1,bs=Infinity,bsi=0;
       S.sites.forEach((st,si)=>{const cu=C.sites[si];st.racks.forEach((r,i)=>{if(!r||!TYPES[r.k].crypto||r.br||r.l>=MAXLV)return;const c=upCost(r.k,r.l,r.m,r.u);if(c>budget)return;
         const g=rOut(r.k,r.l+1,r.m,r.u)-rOut(r.k,r.l,r.m,r.u);if(g<=0||c/(g*C.G*0.7)>1800)return;
-        if(!headOK(cu,rKW(r.k,r.l+1,r.m,r.u)-rKW(r.k,r.l,r.m,r.u),rBW(r.k,r.l+1,r.m,r.u)-rBW(r.k,r.l,r.m,r.u)))return;
+        if(!headOK(cu,rKW(r.k,r.l+1,r.m,r.u)-rKW(r.k,r.l,r.m,r.u,r.c&&r.c[3]),rBW(r.k,r.l+1,r.m,r.u)-rBW(r.k,r.l,r.m,r.u)))return;
         if(c/g<bs){bs=c/g;bi=i;bsi=si;}});});
       if(bi<0)break;const st=S.sites[bsi];const c=upCost(st.racks[bi].k,st.racks[bi].l,st.racks[bi].m,st.racks[bi].u);upgrade(bi,1,st);calc();budget-=c;}
   }
@@ -879,14 +912,31 @@ function drawCab(c,r,i,ag,t,heat){
   rr(x0+2,y0+3,bw,bh,5);cx.fillStyle='rgba(0,0,0,.35)';cx.fill();
   rr(x0,y0,bw,bh,5);cx.fillStyle='#0f1824';cx.fill();cx.lineWidth=2;cx.strokeStyle=ag.k?hexA(TYPES[ag.k].c,0.7):'#3a4d63';cx.stroke();
   const ix=x0+bw*0.09,iw=bw*0.82,iy=y0+bh*0.04,ih=bh*0.8;const pxU=ih/cab.u;
-  cx.strokeStyle='rgba(120,150,180,.14)';cx.lineWidth=1;
+  if(window.__NOIMG){cx.strokeStyle='rgba(120,150,180,.14)';cx.lineWidth=1;
   if(pxU>=4)for(let u=0;u<=cab.u;u++){const yy=iy+ih-u*pxU;cx.beginPath();cx.moveTo(ix,yy);cx.lineTo(ix+iw,yy);cx.stroke();}
-  else{cx.strokeRect(ix,iy,iw,ih);}
-  let up=0;const devs=ag.d.slice().sort((a,b)=>a-b);
+  else{cx.strokeRect(ix,iy,iw,ih);}}
+  const devs=ag.d.slice().sort((a,b)=>a-b);
+  const flashOn=FLASHT>performance.now();
+  if(!window.__NOIMG){
+    let hs=cab.u*7919|0;for(const di of devs){const rk=st.racks[di];hs=(Math.imul(hs,31)+di*7+TORDER.indexOf(rk.k)*13+rk.u*131+(rk.br?9973:0))|0;}
+    const sig=hs+'|'+Math.round(iw)+'x'+Math.round(ih)+'|'+L.dpr;let sp=SPR.get(i);
+    if(!sp||sp.sig!==sig){
+      if(!sp){sp={cv:document.createElement('canvas')};SPR.set(i,sp);}
+      sp.sig=sig;const c2=sp.cv;c2.width=Math.ceil(iw*L.dpr);c2.height=Math.ceil(ih*L.dpr);const g=c2.getContext('2d');g.setTransform(L.dpr,0,0,L.dpr,0,0);
+      g.strokeStyle='rgba(120,150,180,.14)';g.lineWidth=1;
+      if(pxU>=4)for(let u=0;u<=cab.u;u++){const yy=ih-u*pxU;g.beginPath();g.moveTo(0,yy);g.lineTo(iw,yy);g.stroke();}else g.strokeRect(0,0,iw,ih);
+      let upx=0;for(const di of devs){const rk=st.racks[di];const dh=Math.max(1.6,rk.u*pxU-0.7);const yy=ih-(upx+rk.u)*pxU+0.35;upx+=rk.u;drawDev(g,0,yy,iw,dh,rk.k,{t:0.7,br:rk.br,seed:di*1.7});}
+    }
+    cx.drawImage(sp.cv,ix,iy,iw,ih);
+    if(flashOn){let up=0;for(const di of devs){const rk=st.racks[di];const dh=Math.max(1.6,rk.u*pxU-0.7);const yy=iy+ih-(up+rk.u)*pxU+0.35;up+=rk.u;
+      if(rk.fl){const a=1-(performance.now()-rk.fl)/900;if(a>0){rr(ix,yy,iw,dh,2);cx.fillStyle='rgba(255,255,255,'+(a*0.55).toFixed(2)+')';cx.fill();cx.fillStyle='rgba(255,210,100,'+a.toFixed(2)+')';cx.font='700 '+Math.round(L.tw*0.15)+'px IBM Plex Mono,monospace';cx.textAlign='center';cx.fillText('+'+rk.fd,sx,y0-4-(1-a)*L.tw*0.2);}}}}
+  }else{
+  let up=0;
   for(const di of devs){
     const rk=st.racks[di];const dh=Math.max(1.6,rk.u*pxU-0.7);const yy=iy+ih-(up+rk.u)*pxU+0.35;up+=rk.u;
     drawDev(cx,ix,yy,iw,dh,rk.k,{t,br:rk.br,seed:di*1.7});
     if(rk.fl){const a=1-(performance.now()-rk.fl)/900;if(a>0){rr(ix,yy,iw,dh,2);cx.fillStyle='rgba(255,255,255,'+(a*0.55).toFixed(2)+')';cx.fill();cx.fillStyle='rgba(255,210,100,'+a.toFixed(2)+')';cx.font='700 '+Math.round(L.tw*0.15)+'px IBM Plex Mono,monospace';cx.textAlign='center';cx.fillText('+'+rk.fd,sx,y0-4-(1-a)*L.tw*0.2);}else rk.fl=0;}
+  }
   }
   const sh=S.temp>34?clamp((S.temp-34)/16,0,0.5):0;
   if(sh>0){rr(x0,y0,bw,bh,5);cx.fillStyle='rgba(255,70,40,'+sh.toFixed(2)+')';cx.fill();}
@@ -899,6 +949,7 @@ function drawCab(c,r,i,ag,t,heat){
   const fe=S.ev.find(e=>e.k==='fire'&&e.ix===i&&e.sid===S.cs);
   if(fe){cx.fillStyle='rgba(255,'+Math.round(120+80*Math.sin(t*12))+',30,.85)';cx.beginPath();cx.arc(sx,sy,L.tw*0.2+Math.sin(t*14)*2,0,6.283);cx.fill();}
 }
+const SPR=new Map();let FLASHT=0;
 const DIMG={};
 function devImg(k){
   if(DIMG[k]!==undefined)return DIMG[k];
@@ -914,7 +965,7 @@ function hexA(h,a){const key=h+Math.round(a*50);let v=HXA.get(key);if(v===undefi
 function draw(ts){
   requestAnimationFrame(draw);
   if(S.tab!=='floor'||document.hidden)return;
-  const nd=S.racks.length;if(ts-draw.last<(nd>300?125:nd>120?83:nd>40?50:33))return;draw.last=ts;
+  const nd=S.racks.length;if(ts-draw.last<(nd>600?66:33))return;draw.last=ts;
   if(layoutDirty||cv.parentElement.clientWidth!==L.W)if(!layout())return;
   const t=ts/1000;cx.setTransform(L.dpr,0,0,L.dpr,0,0);cx.clearRect(0,0,L.W,L.H);
   const heat=clamp((S.temp-27)/18,0,1);TA=tileAggs(S.sites[S.cs]);
@@ -1293,15 +1344,20 @@ const thumb=k=>{const u=devImg(k);return u?'<img class="th" alt="" src="'+u+'">'
 function renderDevCard(el,i,D,st){
   const rk=st.racks[D];
   const T=TYPES[rk.k];const di=D;const out=rOut(rk.k,rk.l,rk.m,rk.u)*C.G;
-  const rows=[{k:'h',c:'sum',h:'<div class="selhd"><h4>'+T.n+'</h4><span class="tag">'+rk.u+'U · Seviye '+rk.l+(rk.br?' · ARIZALI':'')+'</span><button class="btn ghost" data-a="dback" style="min-height:30px;padding:0 10px">Geri</button></div>'
-    +'<div class="stats"><div><small>Üretim</small>'+$$(out)+'/sn</div><div><small>Güç</small>'+fmt(rKW(rk.k,rk.l,rk.m,rk.u))+' kW</div><div><small>Ağ</small>'+fmt(rBW(rk.k,rk.l,rk.m,rk.u))+' Gb</div></div>'+svcHint(rk)}];
+  const rows=[{k:'h',c:'sum',h:'<div class="selhd"><h4>'+T.n+'</h4><span class="tag">'+rk.u+'U · Kademe '+(rk.l-1)+'/'+(MAXLV-1)+(rk.br?' · ARIZALI':'')+'</span><button class="btn ghost" data-a="dback" style="min-height:30px;padding:0 10px">Geri</button></div>'
+    +'<div class="stats"><div><small>Üretim</small>'+$$(out)+'/sn</div><div><small>Güç</small>'+fmt(rKW(rk.k,rk.l,rk.m,rk.u,rk.c&&rk.c[3]))+' kW</div><div><small>Ağ</small>'+fmt(rBW(rk.k,rk.l,rk.m,rk.u))+' Gb</div></div>'+svcHint(rk)}];
   {const M=mm(rk.k,rk.m),dv=CAT.devs[CAT.models[rk.k].l.indexOf(M)>=0?M.d:CAT.models[rk.k].l[CAT.models[rk.k].std].d];
    rows.push({k:'ds',c:'sum',h:'<div class="selhd"><h4>'+esc(dv.br+' '+dv.m)+'</h4><span class="tag">'+M.t+'</span></div><p class="muted" style="margin-top:4px">'+esc(dv.cls)+'<br>'+esc(dv.sp)+'<br>'+dv.u+'U · tipik '+dv.w+' W · azami '+dv.wx+' W · garanti '+dv.wy+' yıl · yıllık arıza %'+(dv.afr*M.f).toFixed(1)+'</p>'});}
   if(rk.br)rows.push({k:'r',c:'row',h:'<div class="i"><h4>Arıza: '+esc(partOf(rk).n)+'</h4><p>Onarılana kadar üretmez.</p></div><button class="btn red" data-a="rep" data-i="'+D+'"'+(S.cash<partCost(rk)?' disabled':'')+'>Onar<small>'+$$(partCost(rk))+'</small></button>'});
+  {const cc=cOf(rk);const names=COMPN[rk.k];
+   const crow=names.map((nm,i)=>{const t=cc[i],mx=i===3?PMAX:CMAX,cost=compCost(rk,i);
+     let gain='';if(i<3&&cost){gain=' · +'+$$((rOut(rk.k,rk.l+1,rk.m,rk.u)-rOut(rk.k,rk.l,rk.m,rk.u))*C.G)+'/sn';}else if(i===3&&cost)gain=' · güç -%5';
+     return '<div class="comp"><div class="ci2"><b>'+nm+'</b><span>'+compLabel(rk.k,i,t)+'</span><i><u style="width:'+Math.round(100*t/mx)+'%"></u></i></div>'+(cost?'<button class="btn" data-a="upc" data-i="'+D+'" data-c="'+i+'"'+(rk.br||S.cash<cost?' disabled':'')+'>'+compLabel(rk.k,i,t+1)+'<small>'+$$(cost)+gain+'</small></button>':'<span class="tag good">MAKS</span>')+'</div>';}).join('');
+   rows.push({k:'cmp',c:'sum',h:'<div class="selhd"><h4>Donanım</h4><span class="muted">Bileşenleri tek tek yükselt</span></div>'+crow});}
   if(rk.l<MAXLV){
     const bt=['1','10','max'].map(n=>{const p=upPlan(rk,n);const g=(rOut(rk.k,p.l,rk.m,rk.u)-rOut(rk.k,rk.l,rk.m,rk.u))*C.G;
       return '<button class="btn" data-a="up" data-i="'+D+'" data-n="'+n+'"'+(S.cash<p.cost||!p.cnt?' disabled':'')+'>'+(n==='max'?'MAKS +'+p.cnt:'+'+n)+'<small>'+$$(p.cost)+' · +'+$$(g)+'/sn</small></button>';}).join('');
-    rows.push({k:'u',c:'sum',h:'<div class="selhd"><h4>Yükselt</h4><span class="muted">Geri ödeme ~'+dur(upCost(rk.k,rk.l,rk.m,rk.u)/Math.max(1e-9,(rOut(rk.k,rk.l+1,rk.m,rk.u)-rOut(rk.k,rk.l,rk.m,rk.u))*C.G*0.7))+' · bonus seviye '+(MS.find(m=>m>rk.l)||'-')+'</span></div><div class="upr">'+bt+'</div>'});
+    rows.push({k:'u',c:'sum',h:'<div class="selhd"><h4>Dengeli yükselt</h4><span class="muted">Önce en geride kalan bileşen · geri ödeme ~'+dur(upCost(rk.k,rk.l,rk.m,rk.u)/Math.max(1e-9,(rOut(rk.k,rk.l+1,rk.m,rk.u)-rOut(rk.k,rk.l,rk.m,rk.u))*C.G*0.7))+'</span></div><div class="upr">'+bt+'</div>'});
   }
   {let tc=0;const it=TORDER.indexOf(rk.k);
     for(const k of TORDER){if(TORDER.indexOf(k)<=it||!unlocked(k)||tc>=3)continue;tc++;const p=tradePlan(rk,k);
@@ -1362,7 +1418,7 @@ function renderSel(){
   if(S.dsel>=0&&st.racks[S.dsel]&&st.racks[S.dsel].t===i){renderDevCard(el,i,S.dsel,st);return;}
   S.dsel=-1;
   const di=tDevs(st,i);const used=cabUsed(st,i);const free=cab.u-used;
-  let out=0,kw=0,bw=0,br=0;for(const d of di){const r=st.racks[d];if(r.br){br++;continue;}out+=rOut(r.k,r.l,r.m,r.u)*C.G;kw+=rKW(r.k,r.l,r.m,r.u);bw+=rBW(r.k,r.l,r.m,r.u);}
+  let out=0,kw=0,bw=0,br=0;for(const d of di){const r=st.racks[d];if(r.br){br++;continue;}out+=rOut(r.k,r.l,r.m,r.u)*C.G;kw+=rKW(r.k,r.l,r.m,r.u,r.c&&r.c[3]);bw+=rBW(r.k,r.l,r.m,r.u);}
   const rows=[{k:'h',c:'sum',h:'<div class="selhd"><h4>Kabin '+cab.u+'U</h4><span class="tag">'+di.length+' cihaz'+(br?' · '+br+' arızalı':'')+'</span><button class="btn ghost" data-a="desel" style="min-height:30px;padding:0 10px">✕</button></div>'
     +'<div class="bar" style="margin:8px 0 4px"><i style="width:'+Math.round(used/cab.u*100)+'%;background:'+(free?'var(--cy,#4dd6e8)':'#ffb84a')+'"></i></div><div class="muted" style="font-size:12px">Kullanım '+used+' / '+cab.u+'U · boş '+free+'U</div>'
     +'<div class="stats"><div><small>Üretim</small>'+$$(out)+'/sn</div><div><small>Güç</small>'+fmt(kw)+' kW</div><div><small>Ağ</small>'+fmt(bw)+' Gb</div></div>'}];
@@ -1375,7 +1431,7 @@ function renderSel(){
     rows.push({k:'cup2',c:'sum',h:'<div class="selhd"><h4>Hepsini yükselt</h4><span class="muted">kabindeki tüm cihazlar</span></div><div class="upr"><button class="btn" data-a="upcab" data-n="1"'+(S.cash<1?' disabled':'')+'>+1<small>~'+$$(p1)+'</small></button><button class="btn" data-a="upcab" data-n="10">+10<small>~'+$$(p10)+'</small></button><button class="btn" data-a="upcab" data-n="max">MAKS<small>nakde göre</small></button></div>'});
   }
   for(const d of di.slice().sort((a,b)=>a-b)){const r=st.racks[d];const T=TYPES[r.k];const dv=CAT.devs[mm(r.k,r.m).d];
-    rows.push({k:'d'+d,c:'row dv'+(r.br?' bad':''),h:thumb(r.k)+'<div class="i"><h4>'+esc(dv.m)+' <em>Sv '+r.l+' · '+r.u+'U</em></h4><p>'+T.n+(r.br?' · <b class="nok">ARIZALI: '+esc(partOf(r).n)+'</b>':' · '+$$(rOut(r.k,r.l,r.m,r.u)*C.G)+'/sn · '+fmt(rKW(r.k,r.l,r.m,r.u))+' kW')+'</p></div><button class="btn ghost" data-a="dsel" data-d="'+d+'">Aç</button>'});}
+    rows.push({k:'d'+d,c:'row dv'+(r.br?' bad':''),h:thumb(r.k)+'<div class="i"><h4>'+esc(dv.m)+' <em>Sv '+r.l+' · '+r.u+'U</em></h4><p>'+T.n+(r.br?' · <b class="nok">ARIZALI: '+esc(partOf(r).n)+'</b>':' · '+$$(rOut(r.k,r.l,r.m,r.u)*C.G)+'/sn · '+fmt(rKW(r.k,r.l,r.m,r.u,r.c&&r.c[3]))+' kW')+'</p></div><button class="btn ghost" data-a="dsel" data-d="'+d+'">Aç</button>'});}
   rows.push(MV===i?{k:'mv',c:'row',h:'<div class="i"><h4>Taşıma modu</h4><p>Taşımak için tahtada boş bir kareye dokun. Dolu bir kareye dokunursan iki kabin yer değiştirir.</p></div><button class="btn ghost" data-a="mvx">Vazgeç</button>'}:{k:'mv',c:'row',h:'<div class="i"><h4>Taşı</h4><p>Kabini içindekilerle birlikte başka bir kareye taşı. Ücretsiz.</p></div><button class="btn" data-a="mv" data-i="'+i+'">Taşı</button>'});
   const sv=Math.floor((cab.inv+di.reduce((a,d)=>a+st.racks[d].inv,0))*0.5);
   rows.push({k:'sc',c:'row',h:'<div class="i"><p>Kabini ve içindekileri sat: yatırımın yarısı geri döner.</p></div><button class="btn ghost" data-a="sellcab">Sat +'+$$(sv)+'</button>'});
@@ -1491,7 +1547,7 @@ function renderInv(){
   for(const st of sites){const [c,r]=HALLS[st.b.hall|0];cap+=c*r;
     for(const rk of st.racks){if(!rk)continue;nR++;inv+=rk.inv;lv+=rk.l;if(rk.br)brk++;
       const M=CAT.models[rk.k],mi=rk.m===undefined?M.std:rk.m,key=rk.k+':'+mi;const g2=grp[key]||(grp[key]={k:rk.k,mi,n:0,l:0,o:0,kw:0,inv:0,br:0});
-      g2.n++;g2.l+=rk.l;g2.inv+=rk.inv;if(rk.br)g2.br++;else{g2.o+=rOut(rk.k,rk.l,rk.m,rk.u)*C.G;g2.kw+=rKW(rk.k,rk.l,rk.m,rk.u);kw+=rKW(rk.k,rk.l,rk.m,rk.u);bw+=rBW(rk.k,rk.l,rk.m,rk.u);out+=rOut(rk.k,rk.l,rk.m,rk.u)*C.G;}}}
+      g2.n++;g2.l+=rk.l;g2.inv+=rk.inv;if(rk.br)g2.br++;else{g2.o+=rOut(rk.k,rk.l,rk.m,rk.u)*C.G;g2.kw+=rKW(rk.k,rk.l,rk.m,rk.u,rk.c&&rk.c[3]);kw+=rKW(rk.k,rk.l,rk.m,rk.u,rk.c&&rk.c[3]);bw+=rBW(rk.k,rk.l,rk.m,rk.u);out+=rOut(rk.k,rk.l,rk.m,rk.u)*C.G;}}}
   const own=(it)=>PS.has(it.id)?sites.reduce((s,t)=>s+(t.b[it.id]|0),0):(S.b[it.id]|0);
   let infV=0;const irows=[];
   for(const it of BUY){const n=own(it);if(!n)continue;let sp=0;
@@ -1645,6 +1701,7 @@ function act(a,d,e){
       modal('<h2>Halka arz</h2><p>Şirketi borsaya açarsın. Yeni hisse:</p><div class="big">+'+g+'</div><p>Gelir çarpanı x'+m1.toFixed(1)+' → x'+m2.toFixed(1)+'. Bu koşu sıfırlanır.</p><div class="btns"><button class="btn ghost" data-a="mx">Vazgeç</button><button class="btn vi" data-a="ipogo">Halka arz yap</button></div>');break;}
     case 'ipogo':doIPO();break;
     case 'mx':closeModal();break;
+    case 'upc':upComp(+d.i,+d.c);break;
     case 'pickcity':{PICKC=d.id;document.querySelectorAll('#cities .city').forEach(e=>e.classList.toggle('on',e.dataset.id===PICKC));break;}
     case 'cityinfo':cityInfo();break;
     case 'exp':{const s=btoa(unescape(encodeURIComponent(ser())));

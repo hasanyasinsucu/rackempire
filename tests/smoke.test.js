@@ -46,7 +46,7 @@ setTimeout(()=>{try{
   T.placeDev(ft,'host');const std=S.racks.find(r=>r&&r.t===ft&&r.k==='host');ok(std&&std.m===undefined,'standart model alan yazmaz');
   {const cab=S.sites[0].cab[ft];const before=T.cabUsed(S.sites[0],ft);const n=T.placeDev(ft,'store',2,999);ok(T.cabUsed(S.sites[0],ft)<=cab.u,'kabin kapasitesi asilmaz '+T.cabUsed(S.sites[0],ft)+'/'+cab.u);
    ok(T.placeDev(ft,'qnt')===0,'sigmayan cihaz eklenmez');}
-  const keep=S.sites[0].b.transit|0;for(let i=0;i<8;i++)T.buyItem('transit');T.calc();
+  S.cash=Math.max(S.cash,1e12);const keep=S.sites[0].b.transit|0;for(let i=0;i<8;i++)T.buyItem('transit');T.calc();
   const c0=T.C.sites[0];ok(c0.fab<c0.up&&c0.nc===c0.fab,'anahtar kapasitesi hatti sinirlar '+c0.fab+'/'+c0.up);
   for(let i=0;i<3;i++)T.buyItem('sw1');T.calc();ok(T.C.sites[0].fab>c0.fab,'switch kapasiteyi artirir');
   const old=JSON.parse(T.ser());old.sites.forEach(s=>delete s.lf);const s3=T.parse(JSON.stringify(old));ok(s3.sites.every(s=>s.lf===undefined),'eski kayitta lf yok');
@@ -81,13 +81,13 @@ setTimeout(()=>{try{
   for(const k of ['host','vps','store']){if(!st.racks.some(r=>r&&r.k===k)){let tl=st.cab.findIndex(c=>c);if(!st.cab.some((c,x)=>c&&c.u-T.cabUsed(st,x)>=4)){tl=st.cab.findIndex(c=>!c);T.buyCab(tl,2);}else tl=st.cab.findIndex((c,x)=>c&&c.u-T.cabUsed(st,x)>=4);T.placeDev(tl,k);}
    S.cust.push({id:'ay'+k,name:'Y',s:'ecom',k,nd:1e4,mult:1,sla:.5,sat:70});}
   T.calc();const sum=k=>st.racks.filter(r=>r&&r.k===k).reduce((a,r)=>a+r.l,0);const b=['host','vps','store'].map(sum);
-  T.autoUp();const a2=['host','vps','store'].map(sum);ok(a2.every((v,i)=>v>b[i]),'ayni anda farkli turler yukselir '+b+' -> '+a2);
+  for(let q=0;q<4;q++){T.autoUp();T.calc();}const a2=['host','vps','store'].map(sum);ok(a2.every((v,i)=>v>b[i]||T.C.svc[['host','vps','store'][i]].load<0.9)&&a2.filter((v,i)=>v>b[i]).length>=2,'ayni anda farkli turler yukselir '+b+' -> '+a2);
   S.cust=S.cust.filter(c=>!c.id.startsWith('ay'));T.calc();}
  // otomatik rack ekleme
  {S=T.S;S.cash=1e9;S.r.auto1=1;S.auto.add=true;const st=S.sites[S.cs];
   for(let i=0;i<st.racks.length;i++)if(st.racks[i]&&st.racks[i].k==='cdn')st.racks[i]=null;
   S.cust.push({id:'az',name:'Z',s:'ecom',k:'vps',nd:1e6,mult:1,sla:.5,sat:70});T.calc();
-  for(const r of st.racks)if(r&&r.k==='vps')r.l=250;T.calc();
+  for(const r of st.racks)if(r&&r.k==='vps'){r.l=31;r.c=[10,10,10,0];}T.calc();
   const n0=st.racks.filter(Boolean).length;const e0=T.C.svc.vps.eff;T.autoUp();const n1=st.racks.filter(Boolean).length;ok(n1>n0||T.C.svc.vps.eff>e0*1.01,'asiri talepte otomatik buyume kapasiteyi artirir '+e0.toFixed(1)+'->'+T.C.svc.vps.eff.toFixed(1));
   S.auto.add=false;const nn=st.racks.filter(Boolean).length;T.autoUp();ok(st.racks.filter(Boolean).length===nn,'kapaliyken rack eklenmez');S.auto.add=true;
   S.cust=S.cust.filter(c=>c.id!=='az');T.calc();}
@@ -104,6 +104,8 @@ setTimeout(()=>{try{
    S.sites[0].city='fra';ok(T.evW('quake')<T.evW('outage')+1&&T.evW('quake')>=0,'olay agirligi hesaplanir');}
   const raw2=T.ser();const p2=T.parse(raw2);ok(p2.sites.some(x=>x.rg==='rg_ist'),'bolge salonu kayitta korunur');
   ok(p2.city==='fra'&&p2.sites.every(x=>x.city&&x.n),'sehir kayitta korunur');
+  {const j=JSON.parse(raw2);j.v=2;j.sites.forEach(st=>st.racks.forEach(r=>{delete r.c;r.l=200;}));const pm=T.parse(JSON.stringify(j));const d0=pm.sites[0].racks[0];
+   ok(pm.v===3&&d0&&d0.l>=28&&d0.l<=31&&d0.c&&1+d0.c[0]+d0.c[1]+d0.c[2]===d0.l,'eski seviye kaydi donanim kademesine donusur '+(d0&&d0.l));}
   const gv=T.parse(JSON.stringify({v:1,cash:5,b:{rg_fra:1}}));ok(gv.sites.some(x=>x.rg==='rg_fra'),'eski kayitta acik bolgeye salon eklenir');}
  // otomatik sozlesme: doluluk esigi
  {S=T.S;S.cash=1e12;S.r.auto2=1;S.auto.sign=true;S.cust=[];S.offers=[];T.calc();

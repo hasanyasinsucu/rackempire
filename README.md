@@ -55,3 +55,9 @@ Her şehrin değerleri gerçek dünyadaki internet ve fiziksel altyapıdan esinl
 - Diğer şehirler itibar ve parayla açılır, her biri kendi salonuyla başlar. Bulunduğun şehirde "Yeni salon" ile ek salon açarsın.
 - Üstteki sekmelerde şehirler, yanlarında seçili şehrin salonları görünür. ⓘ düğmesi şehrin etkilerini ve salonlarını gösterir.
 - Deprem, şebeke kesintisi ve sıcak hava olaylarının ihtimali şehre göre değişir.
+
+## Donanım kademeleri
+
+Cihazlar artık 250 seviye yerine bileşen kademeleriyle yükselir: işlemci, RAM ve depolama (her biri 10 kademe) ve güç kaynağı (5 kademe, güç tüketimini azaltır). Motor, kademeyi eski 1..250 seviye ölçeğine eşler, böylece ekonomi aynı kalır. Eski kayıtlar ilk açılışta otomatik dönüştürülür (`v:3`).
+
+Organik talep artık etkin kapasiteye (altyapı sınırlamasından sonra) bağlıdır. Altyapı yetmediğinde yükseltmek talebi büyütüp doluluğu şişirmez. Otomatik büyüme, altyapı darboğazı olan salonda önce güç, soğutma ve ağ (anahtar dahil) kapasitesi satın alır.
