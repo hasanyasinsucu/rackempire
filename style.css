@@ -266,3 +266,4 @@ body.coachOn #main{padding-bottom:230px}
 .comp .btn{min-width:118px;padding:4px 8px;font-size:11px;line-height:1.2}
 .comp .btn small{display:block;font-size:10px;opacity:.85}
 .feed[hidden]{display:none}
+#mcat .row .th{width:120px;max-height:110px}
