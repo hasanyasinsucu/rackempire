@@ -74,3 +74,8 @@ Salon artık izometrik 2.5D çiziliyor: zemin eğik, kabinler dikey kutu, ön y�
 Klavye: `1` `2` `3` yakınlaştırma seviyeleri, `0` sıfırlar (tüm salon), `+` `-` kademeli. Sağ alttaki düğmeler aynı işi görür.
 Yakınlaşınca sürükleyerek gezilir; bir kabine dokununca kamera ona odaklanır. 1. seviyeden itibaren cihaz LED'leri yanıp söner.
 Güç, soğutma, ağ ve yangın katmanları zemin düzleminde aynı görünümde çizilir.
+
+## Rack adlandırma
+
+Gerçek veri merkezlerindeki gibi sıralar harfle (A, B, C…), kolonlar numarayla (01, 02…) adlandırılır; kabin adı `A03` gibi. Tam konum kodu `ŞEHİR+salon-A03` biçimindedir (örn. `IST1-A03`). Zeminin kenarlarında sıra harfleri ve kolon numaraları, kabinin ön yüzünde ve kartında adı görünür.
+Bir kabin seçilince önünde kalıp onu kapatan kabinler silikleşir.

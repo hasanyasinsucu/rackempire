@@ -310,6 +310,9 @@ const rankIdx=()=>{let i=0;for(let k=0;k<RTH.length;k++)if(S.rep>=RTH[k])i=k;ret
 const nRacks=()=>Math.floor(S.sites.reduce((n,s)=>n+s.racks.reduce((a,r)=>a+(r?uw(r.u):0),0),0)+1e-9);
 const newSite=(n,rg,city)=>({n,city,racks:[],cab:emptyCabs(),b:{},temp:22,lf:0,rg});
 const siteT=st=>CITY(st.city).n+' · '+st.n;
+/* gerçek veri merkezi adlandırması: sıra harfi + kolon numarası (A03), tam kod ŞEHİR+salon-A03 (IST1-A03) */
+const cabName=i=>String.fromCharCode(65+Math.floor(i/MAXC))+String(i%MAXC+1).padStart(2,'0');
+const cabLoc=(i,st)=>{st=st||S.sites[S.cs];const m=/(\d+)/.exec(st.n||'');return CITY(st.city).id.toUpperCase()+(m?m[1]:'1')+'-'+cabName(i);};
 const hallsOf=cid=>S.sites.filter(x=>x.city===cid);
 const cabUsed=(st,t)=>{let u=0;for(const r of st.racks)if(r&&r.t===t)u+=r.u;return u;};
 const tDevs=(st,t)=>{const a=[];for(let i=0;i<st.racks.length;i++){const r=st.racks[i];if(r&&r.t===t)a.push(i);}return a;};
@@ -846,7 +849,8 @@ let L={tw:80,th:40,ox:0,oy:0,W:300,H:200,dpr:1,cols:4,rows:2,rh:80};
 let layoutDirty=true;let TA=[];
 const ISK=0.75,ZMUL=[1,1.7,3,4.6],SB=40;
 const CAM={z:1,fx:0,fy:0,tz:1,tfx:0,tfy:0,lv:0,init:false};
-let BOXES=[];
+let BOXES=[],SELB=null;
+function cabBB(c,r,u){const [fx0,fy0]=pos(c,r),hs=(L.tw-3)*0.4;const W_=P(fx0-hs,fy0+hs),S_=P(fx0+hs,fy0+hs),E_=P(fx0+hs,fy0-hs),N_=P(fx0-hs,fy0-hs);const h=(S_[0]-W_[0])*(1.5+u/48*1.2);return {minx:W_[0],maxx:E_[0],miny:N_[1]-h,maxy:S_[1]};}
 function layout(){
   const W=cv.parentElement.clientWidth;if(!W)return false;
   const [cols,rows]=HALLS[nb('hall')];
@@ -894,7 +898,7 @@ function drawTile(c,r,heat,i,t){
   const [sx,sy]=pos(c,r);const s=L.tw-3;
   rr(sx-s/2,sy-s/2,s,s,5);cx.fillStyle=(c+r)%2?'#162333':'#1a2a3d';cx.fill();cx.strokeStyle='#26405c';cx.lineWidth=1/CAM.z*2;cx.stroke();
   if(heat>0){rr(sx-s/2,sy-s/2,s,s,5);cx.fillStyle='rgba(255,90,60,'+(heat*0.28).toFixed(3)+')';cx.fill();}
-  if(!S.sites[S.cs].cab[i]){scrText('+',sx,sy,'600 '+Math.max(14,Math.round(26*Math.sqrt(CAM.z/L.z0)))+'px Chakra Petch,sans-serif','rgba(120,150,180,'+(S.sel===i?0.95:0.4)+')');}
+  if(!S.sites[S.cs].cab[i]){scrText(cabName(i),sx,sy+L.tw*0.3,'600 '+Math.max(9,Math.round(11*Math.sqrt(CAM.z/L.z0)))+'px IBM Plex Mono,monospace','rgba(140,170,200,.45)');scrText('+',sx,sy,'600 '+Math.max(14,Math.round(26*Math.sqrt(CAM.z/L.z0)))+'px Chakra Petch,sans-serif','rgba(120,150,180,'+(S.sel===i?0.95:0.4)+')');}
 }
 function slab(){
   const a=P(0,0),b=P(L.fw,0),c2=P(L.fw,L.fh),d2=P(0,L.fh),th=9*CAM.z/L.z0*0.9+4;
@@ -969,7 +973,7 @@ function cabSprite(i,ag,st,sf,hz){
   if(pxU>=5){g.fillStyle='#0b1015';for(let u=0;u<cab.u;u++){const yy=iy+ih-(u+0.5)*pxU;g.fillRect(11,yy-1.2,4,2.4);g.fillRect(FWU-15,yy-1.2,4,2.4);}}
   if(pxU>=7){g.strokeStyle='rgba(120,150,180,.10)';g.lineWidth=0.6;for(let u=1;u<cab.u;u++){const yy=iy+ih-u*pxU;g.beginPath();g.moveTo(ix,yy);g.lineTo(ix+iw,yy);g.stroke();}}
   g.fillStyle='#0f151c';g.fillRect(0,FHU-20,FWU,20);g.fillStyle='#1b232d';for(let v=0;v<14;v++)g.fillRect(14+v*12,FHU-14,8,3);
-  g.fillStyle=ag.k?hexA(TYPES[ag.k].c,0.8):'#3a4d63';g.fillRect(0,0,FWU,3);
+  g.fillStyle=ag.k?hexA(TYPES[ag.k].c,0.8):'#3a4d63';g.fillRect(0,0,FWU,3);g.fillStyle='#cfe0f1';g.font='700 9px IBM Plex Mono,monospace';g.textAlign='center';g.textBaseline='middle';g.fillText(cabName(i),FWU/2,7.5);
   let upx=0;for(const di of devs){const rk=st.racks[di];const dh=Math.max(1.4,rk.u*pxU-0.8);const yy=iy+ih-(upx+rk.u)*pxU+0.4;upx+=rk.u;
     drawDev(g,ix,yy,iw,dh,rk.k,{t:0.7,br:rk.br,seed:di*1.7,d:mm(rk.k,rk.m).d});}
   sp.ix=ix;sp.iw=iw;sp.iy=iy;sp.ih=ih;sp.pxU=pxU;sp.devs=devs;
@@ -1055,9 +1059,13 @@ function draw(ts){
   slab();
   setIso();
   for(let r=0;r<L.rows;r++)for(let c=0;c<L.cols;c++)drawTile(c,r,heat,r*MAXC+c,t);
+  {const fs='700 '+Math.max(10,Math.round(13*Math.sqrt(CAM.z/L.z0)))+'px IBM Plex Mono,monospace';
+   for(let c=0;c<L.cols;c++)scrText(String(c+1).padStart(2,'0'),L.ox+c*L.tw,L.oy-L.th*0.62,fs,'rgba(160,190,220,.7)');
+   for(let r=0;r<L.rows;r++)scrText(String.fromCharCode(65+r),L.ox-L.tw*0.68,L.oy+r*L.th,fs,'rgba(160,190,220,.7)');}
   setScr();
+  SELB=null;if(S.sel>=0&&TA[S.sel]){const c=S.sel%MAXC,r=Math.floor(S.sel/MAXC);SELB=Object.assign({c,r},cabBB(c,r,TA[S.sel].cab.u));}
   for(let d=0;d<L.cols+L.rows-1;d++)for(let c=Math.max(0,d-L.rows+1);c<=Math.min(L.cols-1,d);c++){
-    const r=d-c,i=r*MAXC+c;const ag=TA[i];if(ag){if(LAYER!=='rack')cx.globalAlpha=0.3;drawCab(c,r,i,ag,t,heat);cx.globalAlpha=1;}
+    const r=d-c,i=r*MAXC+c;const ag=TA[i];if(ag){let al=LAYER!=='rack'?0.3:1;if(SELB&&c+r>SELB.c+SELB.r){const bb=cabBB(c,r,ag.cab.u);if(bb.minx<SELB.maxx&&bb.maxx>SELB.minx&&bb.miny<SELB.maxy&&bb.maxy>SELB.miny)al=Math.min(al,0.16);}cx.globalAlpha=al;drawCab(c,r,i,ag,t,heat);cx.globalAlpha=1;}
   }
   setIso();
   if(LAYER==='net')ovNet(t);else if(LAYER==='pow')ovPow(t);else if(LAYER==='cool')ovCool(t);else if(LAYER==='fire')ovFire(t);
@@ -1517,7 +1525,7 @@ function renderSel(){
   if(MV>=0&&MV!==i)MV=-1;
   const st=S.sites[S.cs];const cab=st.cab[i];
   if(!cab){
-    const rows=[{k:'h',c:'sum',h:'<div class="selhd"><h4>Boş kare</h4><span class="muted">Kabin kur</span><button class="btn ghost" data-a="desel" style="min-height:30px;padding:0 10px">✕</button></div><p class="muted" style="margin-top:6px">Önce bir kabin kur. Üretim kabinin içine koyduğun cihazlardan gelir. Kabin ne kadar büyükse o kadar çok cihaz alır.</p>'}];
+    const rows=[{k:'h',c:'sum',h:'<div class="selhd"><h4>Boş kare '+cabName(i)+'</h4><span class="muted">'+cabLoc(i)+' · Kabin kur</span><button class="btn ghost" data-a="desel" style="min-height:30px;padding:0 10px">✕</button></div><p class="muted" style="margin-top:6px">Önce bir kabin kur. Üretim kabinin içine koyduğun cihazlardan gelir. Kabin ne kadar büyükse o kadar çok cihaz alır.</p>'}];
     CABS.forEach((cd,ci)=>{const c=Math.ceil(cd.c*C.hw);const lk=cd.r>rankIdx();
       rows.push({k:'cb'+ci,c:'row'+(lk?' lock':''),h:'<div class="i"><h4>'+cd.n+' <em>'+cd.u+'U</em></h4><p>'+(lk?'İtibar: '+RANKS[cd.r]:cd.u+' birim yükseklik · '+Math.floor(cd.u/1)+' adet 1U cihaz alır')+'</p></div>'+(lk?'':'<button class="btn" data-a="buycab" data-s="'+ci+'"'+(S.cash<c?' disabled':'')+'>Kur<small>'+$$(c)+'</small></button>')});});
     patch(el,rows);return;
@@ -1527,7 +1535,7 @@ function renderSel(){
   S.dsel=-1;
   const di=tDevs(st,i);const used=cabUsed(st,i);const free=cab.u-used;
   let out=0,kw=0,bw=0,br=0;for(const d of di){const r=st.racks[d];if(r.br){br++;continue;}out+=rOut(r.k,r.l,r.m,r.u)*C.G;kw+=rKW(r.k,r.l,r.m,r.u,r.c&&r.c[3]);bw+=rBW(r.k,r.l,r.m,r.u);}
-  const rows=[{k:'h',c:'sum',h:'<div class="selhd"><h4>Kabin '+cab.u+'U</h4><span class="tag">'+di.length+' cihaz'+(br?' · '+br+' arızalı':'')+'</span><button class="btn ghost" data-a="desel" style="min-height:30px;padding:0 10px">✕</button></div>'
+  const rows=[{k:'h',c:'sum',h:'<div class="selhd"><h4>Kabin '+cabName(i)+' <em style="opacity:.6;font-weight:500">'+cab.u+'U</em></h4><span class="muted" style="font-size:11px">'+cabLoc(i)+'</span><span class="tag">'+di.length+' cihaz'+(br?' · '+br+' arızalı':'')+'</span><button class="btn ghost" data-a="desel" style="min-height:30px;padding:0 10px">✕</button></div>'
     +'<div class="bar" style="margin:8px 0 4px"><i style="width:'+Math.round(used/cab.u*100)+'%;background:'+(free?'var(--cy,#4dd6e8)':'#ffb84a')+'"></i></div><div class="muted" style="font-size:12px">Kullanım '+used+' / '+cab.u+'U · boş '+free+'U</div>'
     +'<div class="stats"><div><small>Üretim</small>'+$$(out)+'/sn</div><div><small>Güç</small>'+fmt(kw)+' kW</div><div><small>Ağ</small>'+fmt(bw)+' Gb</div></div>'}];
   rows.push({k:'add',c:'row',h:'<div class="i"><h4>Cihaz ekle</h4><p>'+(free?'Boş '+free+'U. Kategoriden seç, tek tıkla ekle veya kabini doldur.':'Kabin dolu. Büyüt ya da başka kabin kur.')+'</p></div><button class="btn" data-a="addv"'+(free?'':' disabled')+'>Ekle</button>'});
@@ -1670,7 +1678,7 @@ function renderInv(){
   rows.push({k:'h2',c:'sum',h:'<div class="selhd"><h4>Altyapı</h4><span class="muted">satın alınanlar</span></div>'+(irows.length?'':'<p class="muted">Henüz altyapı satın alınmadı.</p>')});
   const brows=[];
   S.sites.forEach((st,si)=>{if(INVS>=0&&INVS!==si)return;st.racks.forEach((rk,i)=>{if(!rk||!rk.br)return;const M=CAT.models[rk.k],m=M.l[rk.m===undefined?M.std:rk.m],dv=CAT.devs[m.d],c=partCost(rk);
-    brows.push({k:'b'+si+'_'+i,c:'row',h:'<div class="i"><h4>'+esc(dv.br+' '+dv.m)+'</h4><p>'+esc(siteT(st))+' · kare '+(i+1)+' · '+esc(partOf(rk).n)+'<br>Parça bedeli '+$$(c)+'</p></div><button class="btn red" data-a="repi" data-s="'+si+'" data-i="'+i+'"'+(S.cash<c?' disabled':'')+'>Onar<small>'+$$(c)+'</small></button>'});});});
+    brows.push({k:'b'+si+'_'+i,c:'row',h:'<div class="i"><h4>'+esc(dv.br+' '+dv.m)+'</h4><p>'+esc(siteT(st))+' · '+cabLoc(i,st)+' · '+esc(partOf(rk).n)+'<br>Parça bedeli '+$$(c)+'</p></div><button class="btn red" data-a="repi" data-s="'+si+'" data-i="'+i+'"'+(S.cash<c?' disabled':'')+'>Onar<small>'+$$(c)+'</small></button>'});});});
   const hb=[{k:'hb',c:'sum',h:'<div class="selhd"><h4>Arızalı rackler</h4><span class="tag">'+brows.length+'</span>'+(brows.length?'<button class="btn red" data-a="repall" style="min-height:30px;padding:0 10px">Hepsi '+$$(repairTotal())+'</button>':'')+'</div>'+(brows.length?'':'<p class="muted">Arıza yok.</p>')}];
   const prow=[{k:'hp',c:'sum',h:'<div class="selhd"><h4>Yedek parça listesi</h4><span class="muted">fiyatlar rack değerine bağlı</span></div><p class="muted" style="font-size:12px">Parça bedeli rack yatırımının bir kesridir. Yedek parça deposu ve teknisyenler bedeli düşürür. Aşağıdaki aralık sahip olduğun racklere göredir.</p>'}];
   for(const p of CAT.parts.concat([CAT.partx.water,CAT.partx.gen])){
